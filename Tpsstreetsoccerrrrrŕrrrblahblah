@@ -1,47 +1,3 @@
-local env = getfenv()
-local mt = getmetatable(env)
-local raw_index = mt and mt.__index
-
-if not raw_index or not pcall(function() return next(raw_index) end) or not raw_index.warn or not raw_index.print then
-    return warn("Anti Env Logger Triggered!")
-end
-
-local ok_data, game_data = pcall(function()
-    return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
-end)
-
-if ok_data then
-    if type(game_data) ~= "table" then
-        return warn("Tampering Detected!")
-    end
-
-    local expected = {
-        Name = "string",
-        Description = "string",
-        Creator = "table",
-        CreatorType = "string",
-        CreatorId = "number",
-        AssetId = "number",
-        IsForSale = "boolean",
-        ProductType = "string",
-        PriceInRobux = "number",
-        Updated = "string",
-        Created = "string",
-        IconImageAssetId = "number",
-        IsPublicDomain = "boolean",
-        Sales = "number",
-        Remaining = "number",
-    }
-
-    for key, expectedType in pairs(expected) do
-        if game_data[key] ~= nil then
-            if type(game_data[key]) ~= expectedType then
-                return warn("Tampering Detected!")
-            end
-        end
-    end
-end
-
 pcall(function()
     repeat task.wait() until game:IsLoaded()
 end)
@@ -57,20 +13,6 @@ end
 local getgenv = getgenv or function() return _G end
 local newcclosure = newcclosure or function(f) return f end
 local identifyexecutor = identifyexecutor or function() return "Universal" end
-
-local ok_exec, exec_name = pcall(function()
-    return (identifyexecutor and identifyexecutor()) or (getexecutorname and getexecutorname()) or ""
-end)
-
-if ok_exec and type(exec_name) == "string" then
-    local lower_exec = exec_name:lower()
-    if lower_exec:find("solara") or lower_exec:find("xeno") then
-        if LocalPlayer then
-            LocalPlayer:Kick("Unsupported executor (" .. exec_name .. ").")
-        end
-        return
-    end
-end
 
 local function safeHttpGet(url)
     local result = nil
@@ -92,9 +34,9 @@ local function safeHttpGet(url)
 end
 
 
-local rawLib = safeHttpGet("https://raw.githubusercontent.com/noxaetheris/nice-one/refs/heads/main/new%20ui%20%3E%3F")
+local rawLib = safeHttpGet("https://raw.githubusercontent.com/Twistzzmassivescripts/UI_Libarys/refs/heads/main/OUTLAWS.dev/NEW%20ONE%20PEAK.lua")
 if not rawLib or rawLib == "" then
-	rawLib = game:HttpGet("https://raw.githubusercontent.com/noxaetheris/nice-one/refs/heads/main/new%20ui%20%3E%3F")
+	rawLib = game:HttpGet("https://raw.githubusercontent.com/Twistzzmassivescripts/UI_Libarys/refs/heads/main/OUTLAWS.dev/NEW%20ONE%20PEAK.lua")
 end
 
 
@@ -121,9 +63,19 @@ rawLib = rawLib:gsub('Logo="rbxassetid://103859712365480"', 'Logo="rbxassetid://
 
 local headerTarget = 'local J=c(p,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=C})local X=c("ImageLabel",{Position=UDim2.fromOffset(22,27),Size=UDim2.fromOffset(30,28),BackgroundTransparency=1,Image="",ImageColor3=a.Accent,ScaleType=Enum.ScaleType.Fit,Parent=J})u(X,k.Icon or t.Logo)d{Position=UDim2.fromOffset(60,25),Size=UDim2.new(1,-70,0,20),Text=k.Title or"Airflow",TextSize=20,Parent=J}d{Position=UDim2.fromOffset(60,45),Size=UDim2.new(1,-70,0,14),Text=k.Subtitle or"",TextSize=13,FontFace=i.Regular,TextColor3=a.Muted,Parent=J}'
 
-local newHeader = 'local J=c(p,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=C})c("ImageLabel",{Position=UDim2.fromOffset(22,18),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,Image="rbxassetid://106249189352631",ImageColor3=a.Text,ScaleType=Enum.ScaleType.Fit,Parent=J})d{Position=UDim2.fromOffset(55,24),Size=UDim2.new(1,-65,0,22),Text="SPECTER",TextSize=21,FontFace=i.Bold,TextColor3=a.Text,Parent=J}d{Position=UDim2.fromOffset(55,46),Size=UDim2.new(1,-65,0,14),Text=k.Subtitle or"TPS Street Soccer",TextSize=12,FontFace=i.Regular,TextColor3=a.Muted,Parent=J}'
+local newHeader = 'local J=c(p,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=C})c("ImageLabel",{Position=UDim2.fromOffset(22,18),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,Image="rbxassetid://106249189352631",ImageColor3=a.Text,ScaleType=Enum.ScaleType.Fit,Parent=J})d{Position=UDim2.fromOffset(55,24),Size=UDim2.new(1,-65,0,22),Text="SPECTRE",TextSize=21,FontFace=i.Bold,TextColor3=a.Text,Parent=J}d{Position=UDim2.fromOffset(55,46),Size=UDim2.new(1,-65,0,14),Text=k.Subtitle or"TPS Street Soccer",TextSize=12,FontFace=i.Regular,TextColor3=a.Muted,Parent=J}'
 
 rawLib = replaceExact(rawLib, headerTarget, newHeader)
+
+
+rawLib = rawLib:gsub("AirFlow", "Spectre")
+rawLib = rawLib:gsub("Airflow", "Spectre")
+rawLib = rawLib:gsub("airflow", "spectre")
+rawLib = rawLib:gsub("OUTLAW", "SPECTRE")
+rawLib = rawLib:gsub("Outlaw", "Spectre")
+rawLib = rawLib:gsub("outlaw", "spectre")
+rawLib = rawLib:gsub("Kimi", "Spectre")
+rawLib = rawLib:gsub("kimi", "spectre")
 
 
 rawLib = rawLib:gsub("local j={}%s*j%.__index=j", [[local j={}j.__index=j
@@ -152,7 +104,7 @@ pcall(function()
 end)
 
 local Window = PEAK:CreateWindow({
-	Name = "SPECTER",
+	Name = "SPECTRE",
 	Subtitle = "TPS Street Soccer",
 	ToggleUIKeybind = "RightShift",
 	Loading = false
@@ -196,7 +148,7 @@ function v1:Notify(tbl)
 	tbl = tbl or {}
 	pcall(function()
 		Window:Notify({
-			Title = tostring(tbl.Title or "Specter"),
+			Title = tostring(tbl.Title or "Spectre"),
 			Content = tostring(tbl.Content or tbl.Title or ""),
 			Type = tbl.Type or "Success",
 			Duration = tonumber(tbl.Duration) or 3,
@@ -413,7 +365,7 @@ task.spawn(function()
 end)
 
 v5:CreateSection("Welcome")
-v5:CreateParagraph({Title = func1() .. ", " .. (LocalPlayer.DisplayName or LocalPlayer.Name), Content = "Welcome to SPECTER Hub. Clean Black & White edition."})
+v5:CreateParagraph({Title = func1() .. ", " .. (LocalPlayer.DisplayName or LocalPlayer.Name), Content = "Welcome to SPECTRE Hub. Clean Black & White edition."})
 
 v5:CreateSection("System Information")
 v5:CreateLabel({
@@ -567,7 +519,7 @@ v8:CreateParagraph({Title = "Reach [Method 2]", Content = "NOT Xeno & Solara Sup
 
 tbl2 = {on = false, shape = "Box", hide = false, size = new(5, 5, 5), transparency = 0.7}
 local part = Instance.new("Part")
-part.Name = "SpecterReachPart"
+part.Name = "SpectreReachPart"
 part.Anchored = true
 part.CanCollide = false
 part.Transparency = tbl2.transparency
@@ -899,7 +851,7 @@ local function func30()
 	func29()
 	if not tbl14.on then return end
 	local p = Instance.new("Part")
-	p.Name = "SpecterScript2ReachPart"
+	p.Name = "SpectreScript2ReachPart"
 	p.Anchored = true
 	p.CanCollide = false
 	p.Material = Enum.Material.Neon
@@ -1039,7 +991,7 @@ local function hb1_start()
 	if not ch then return end
 	for _, arm in ipairs(hb_getArms(ch)) do
 		local p = Instance.new("Part")
-		p.Name = "Specter_HB1_" .. arm.Name
+		p.Name = "Spectre_HB1_" .. arm.Name
 		p.Anchored = false
 		p.CanCollide = false
 		p.Massless = true
@@ -1114,7 +1066,7 @@ local function hb2_start()
 	if not ch then return end
 	for _, arm in ipairs(hb_getArms(ch)) do
 		local p = Instance.new("Part")
-		p.Name = "Specter_HB2_" .. arm.Name
+		p.Name = "Spectre_HB2_" .. arm.Name
 		p.Anchored = false
 		p.CanCollide = false
 		p.Massless = true
@@ -1193,7 +1145,7 @@ local function hb3_start()
 	if not ch then return end
 	for _, arm in ipairs(hb_getArms(ch)) do
 		local p = Instance.new("Part")
-		p.Name = "Specter_HB3_" .. arm.Name
+		p.Name = "Spectre_HB3_" .. arm.Name
 		p.Anchored = false
 		p.CanCollide = false
 		p.Massless = true
@@ -2349,7 +2301,7 @@ v33 = Window:CreateTab({Name = "Helpers", Desc = "Script 2 helpers", Icon = "bot
 
 
 v33:CreateSection("Air Dribble")
-v33:CreateParagraph({Title = "Helpers", Content = "Script 2 helper functions, presented with the Specter UI."})
+v33:CreateParagraph({Title = "Helpers", Content = "Script 2 helper functions, presented with the Spectre UI."})
 
 local tbl18 = {on = false, radius = 13, height = 1.7, strength = 35, damping = 0.5, connection = nil, velocity = nil}
 
@@ -2662,6 +2614,8 @@ local function stopPingSpoofer()
 			pcall(task.cancel, item)
 		elseif type(item) == "RBXScriptConnection" then
 			pcall(function() item:Disconnect() end)
+		elseif type(item) == "function" then
+			pcall(item)
 		end
 	end
 	table.clear(pingSpoofConnections)
@@ -2674,7 +2628,7 @@ local function stopPingSpoofer()
 			if PerformanceStats then
 				for _, child in ipairs(PerformanceStats:GetChildren()) do
 					local TitleLabel = child:FindFirstChild("TitleLabel", true)
-					if TitleLabel and TitleLabel.Text:lower():gsub(" ", ""):find("networkping") then
+					if TitleLabel and TitleLabel.Text:lower():find("ping") then
 						local PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
 						if PS_BarFrame then
 							PS_BarFrame.Visible = true
@@ -2696,33 +2650,20 @@ local function startPingSpoofer()
 	pingSpoofActive = true
 
 	local RobloxGui = CoreGui:FindFirstChild("RobloxGui") or CoreGui:WaitForChild("RobloxGui", 5)
-	if not RobloxGui then return end
-	local PerformanceStats = RobloxGui:FindFirstChild("PerformanceStats")
-	if not PerformanceStats then return end
+	local PerformanceStats = RobloxGui and RobloxGui:FindFirstChild("PerformanceStats")
 
 	local pingStatFrame = nil
 	local ValueLabel = nil
 	local PS_BarFrame = nil
 
-	for _, child in ipairs(PerformanceStats:GetChildren()) do
-		local TitleLabel = child:FindFirstChild("TitleLabel", true)
-		if TitleLabel and TitleLabel.Text:lower():gsub(" ", ""):find("networkping") then
-			pingStatFrame = child
-			ValueLabel = child:FindFirstChild("ValueLabel", true)
-			PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
-			break
-		end
-	end
-
-	if not pingStatFrame then return end
-
-	local labels = {}
-	for _, desc in ipairs(pingStatFrame:GetDescendants()) do
-		if desc:IsA("TextLabel") then
-			if desc.Text:find("Current:") then
-				labels.Current = desc
-			elseif desc.Text:find("Average:") then
-				labels.Average = desc
+	if PerformanceStats then
+		for _, child in ipairs(PerformanceStats:GetChildren()) do
+			local TitleLabel = child:FindFirstChild("TitleLabel", true)
+			if TitleLabel and TitleLabel.Text:lower():find("ping") then
+				pingStatFrame = child
+				ValueLabel = child:FindFirstChild("ValueLabel", true)
+				PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
+				break
 			end
 		end
 	end
@@ -2731,14 +2672,9 @@ local function startPingSpoofer()
 		PS_BarFrame.Visible = false
 	end
 
-	local oldGraph = pingStatFrame:FindFirstChild("FinalStableGraph", true)
-	if oldGraph then
-		pcall(function() oldGraph:Destroy() end)
-	end
-
 	local graphFrame = Instance.new("Frame")
 	graphFrame.Name = "FinalStableGraph"
-	graphFrame.Parent = PS_BarFrame and PS_BarFrame.Parent or pingStatFrame
+	graphFrame.Parent = PS_BarFrame and PS_BarFrame.Parent or pingStatFrame or PerformanceStats or RobloxGui
 	graphFrame.Size = PS_BarFrame and PS_BarFrame.Size or UDim2.new(1, 0, 1, 0)
 	graphFrame.Position = PS_BarFrame and PS_BarFrame.Position or UDim2.new(0, 0, 0, 0)
 	graphFrame.BackgroundTransparency = 1
@@ -2777,6 +2713,23 @@ local function startPingSpoofer()
 	local rollingSum = pingSpoofTarget * 50
 	local tickCount = 0
 
+	pcall(function()
+		local Stats = game:GetService("Stats")
+		local DataPing = Stats.Network.ServerStatsItem:FindFirstChild("Data Ping")
+		if DataPing and hookfunction then
+			local oldGet
+			oldGet = hookfunction(DataPing.GetValue, newcclosure(function(self, ...)
+				if pingSpoofActive and self == DataPing then
+					return displayCurrent
+				end
+				return oldGet(self, ...)
+			end))
+			table.insert(pingSpoofConnections, function()
+				pcall(hookfunction, DataPing.GetValue, oldGet)
+			end)
+		end
+	end)
+
 	local simThread = task.spawn(function()
 		while pingSpoofActive do
 			if pingSpoofRealistic then
@@ -2803,6 +2756,25 @@ local function startPingSpoofer()
 			displayAverage = rollingSum / #history
 			displayCurrent = currentVal
 
+			if not PS_BarFrame or not PS_BarFrame.Parent then
+				local pS = CoreGui:FindFirstChild("RobloxGui") and CoreGui.RobloxGui:FindFirstChild("PerformanceStats")
+				if pS then
+					for _, child in ipairs(pS:GetChildren()) do
+						local tl = child:FindFirstChild("TitleLabel", true)
+						if tl and tl.Text:lower():find("ping") then
+							PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
+							if PS_BarFrame then
+								PS_BarFrame.Visible = false
+								graphFrame.Parent = PS_BarFrame.Parent
+								graphFrame.Size = PS_BarFrame.Size
+								graphFrame.Position = PS_BarFrame.Position
+							end
+							break
+						end
+					end
+				end
+			end
+
 			local maxScale = math.max(100, pingSpoofTarget * 1.3)
 			for i, bar in ipairs(barFrames) do
 				local val = history[i] or currentVal
@@ -2821,15 +2793,50 @@ local function startPingSpoofer()
 	end)
 	table.insert(pingSpoofConnections, simThread)
 
+	local function spoofText(txt, sCur, sAvg, cInt)
+		if txt:find("Current:") then
+			return "Current: " .. sCur
+		elseif txt:find("Average:") then
+			return "Average: " .. sAvg
+		else
+			local low = txt:lower()
+			if low:find("ping:") or low:find("data ping") or low:find("ping / rtt") or low:find("ping/rtt") then
+				if txt:find("%d+.*ms") then
+					return (txt:gsub("[%d%.]+%s*ms", sCur))
+				else
+					return (txt:gsub(":%s*[%d%.]+", ": " .. tostring(cInt)))
+				end
+			end
+		end
+		return nil
+	end
+
 	RunService:BindToRenderStep("PingSpoofLock", Enum.RenderPriority.Last.Value, function()
 		if not pingSpoofActive then return end
 		local curInt = math.floor(displayCurrent + 0.5)
 		local avgInt = math.floor(displayAverage + 0.5)
 		local strCur = tostring(curInt) .. " ms"
 		local strAvg = tostring(avgInt) .. " ms"
-		if ValueLabel then ValueLabel.Text = strCur end
-		if labels.Current then labels.Current.Text = "Current: " .. strCur end
-		if labels.Average then labels.Average.Text = "Average: " .. strAvg end
+
+		pcall(function()
+			for _, desc in ipairs(CoreGui:GetDescendants()) do
+				if desc:IsA("TextLabel") then
+					local txt = desc.Text
+					if txt and txt ~= "" then
+						local newTxt = spoofText(txt, strCur, strAvg, curInt)
+						if newTxt then
+							desc.Text = newTxt
+						elseif desc.Name == "ValueLabel" then
+							local p = desc.Parent
+							local tl = p and p:FindFirstChild("TitleLabel", true)
+							if tl and tl.Text:lower():find("ping") then
+								desc.Text = strCur
+							end
+						end
+					end
+				end
+			end
+		end)
 	end)
 	table.insert(pingSpoofConnections, "PingSpoofLock")
 end
@@ -3037,7 +3044,7 @@ function func54(arg1)
 		local PlayerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		if not PlayerGui then return end
 		local sg = Instance.new("ScreenGui")
-		sg.Name = "SpecterMobileAimbot"
+		sg.Name = "SpectreMobileAimbot"
 		sg.ResetOnSpawn = false
 		sg.Parent = PlayerGui
 
@@ -4390,5 +4397,7 @@ if STATE then
 	STATE.onCleanup(doFullCleanup)
 end
 
-getgenv()._SpecterTPS_Cleanup = doFullCleanup
+getgenv()._SpectreTPS_Cleanup = doFullCleanup
 end
+
+
