@@ -1,9 +1,23 @@
-local env = getfenv()
-local mt = getmetatable(env)
-local raw_index = mt and mt.__index
 
-if not raw_index or not pcall(function() return next(raw_index) end) or not raw_index.warn or not raw_index.print then
-    return warn("Anti Env Logger Triggered!")
+local ok_exec_init, exec_name_init = pcall(function()
+    return (identifyexecutor and identifyexecutor()) or (getexecutorname and getexecutorname()) or ""
+end)
+local lower_exec_init = (ok_exec_init and type(exec_name_init) == "string") and exec_name_init:lower() or ""
+if lower_exec_init:find("solara") or lower_exec_init:find("xeno") then
+    pcall(function()
+        local lp = game:GetService("Players").LocalPlayer
+        if lp then
+            lp:Kick("Unsupported executor (" .. tostring(exec_name_init) .. "). Please leave the game.")
+        end
+    end)
+    return
+end
+local is_delta = lower_exec_init:find("delta") ~= nil
+
+if not is_delta then
+    if type(warn) ~= "function" or type(print) ~= "function" then
+        error("Required output functions are unavailable.", 0)
+    end
 end
 
 local ok_data, game_data = pcall(function()
