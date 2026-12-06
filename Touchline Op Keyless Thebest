@@ -1,3 +1,50 @@
+local ok_exec_init, exec_name_init = pcall(function()
+    return (identifyexecutor and identifyexecutor()) or (getexecutorname and getexecutorname()) or ""
+end)
+local is_delta = ok_exec_init and type(exec_name_init) == "string" and exec_name_init:lower():find("delta") ~= nil
+
+if not is_delta then
+    if type(warn) ~= "function" or type(print) ~= "function" then
+        error("Required output functions are unavailable.", 0)
+    end
+end
+
+local ok_data, game_data = pcall(function()
+    return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+end)
+
+if ok_data then
+    if type(game_data) ~= "table" then
+        return warn("Tampering Detected!")
+    end
+
+    local expected = {
+        Name = "string",
+        Description = "string",
+        Creator = "table",
+        CreatorType = "string",
+        CreatorId = "number",
+        AssetId = "number",
+        IsForSale = "boolean",
+        ProductType = "string",
+        PriceInRobux = "number",
+        Updated = "string",
+        Created = "string",
+        IconImageAssetId = "number",
+        IsPublicDomain = "boolean",
+        Sales = "number",
+        Remaining = "number",
+    }
+
+    for key, expectedType in pairs(expected) do
+        if game_data[key] ~= nil then
+            if type(game_data[key]) ~= expectedType then
+                return warn("Tampering Detected!")
+            end
+        end
+    end
+end
+
 pcall(function()
     repeat task.wait() until game:IsLoaded()
 end)
@@ -34,72 +81,727 @@ local function safeHttpGet(url)
 end
 
 
-local rawLib = safeHttpGet("https://raw.githubusercontent.com/Twistzzmassivescripts/UI_Libarys/refs/heads/main/OUTLAWS.dev/NEW%20ONE%20PEAK.lua")
-if not rawLib or rawLib == "" then
-	rawLib = game:HttpGet("https://raw.githubusercontent.com/Twistzzmassivescripts/UI_Libarys/refs/heads/main/OUTLAWS.dev/NEW%20ONE%20PEAK.lua")
+local rawMacLib = safeHttpGet("https://raw.githubusercontent.com/biggaboy212/Public-Resources/main/MacLib/maclib.lua")
+if not rawMacLib or rawMacLib == "" then
+	rawMacLib = game:HttpGet("https://raw.githubusercontent.com/biggaboy212/Public-Resources/main/MacLib/maclib.lua")
 end
+local MacLib = loadstring(rawMacLib)()
+local ShadowIcon = "rbxassetid://128235263316687"
 
-
-local function replaceExact(source, target, replacement)
-	local p1, p2 = source:find(target, 1, true)
-	if p1 then
-		return source:sub(1, p1 - 1) .. replacement .. source:sub(p2 + 1)
-	end
-	return source
-end
-
-
-rawLib = rawLib:gsub(
-	"f%.Theme=%b{}",
-	"f.Theme={Background=Color3.fromRGB(12,12,12),Surface=Color3.fromRGB(18,18,18),Surface2=Color3.fromRGB(24,24,24),Surface3=Color3.fromRGB(34,34,34),Stroke=Color3.fromRGB(46,46,46),StrokeHover=Color3.fromRGB(90,90,90),Accent=Color3.fromRGB(255,255,255),AccentDark=Color3.fromRGB(15,15,15),Text=Color3.fromRGB(255,255,255),Muted=Color3.fromRGB(140,140,140),Warning=Color3.fromRGB(240,176,108),Success=Color3.fromRGB(150,220,170),Error=Color3.fromRGB(240,120,120)}"
-)
-
-
-rawLib = rawLib:gsub("Color3%.fromRGB%(226,218,230%)", "Color3.fromRGB(255,255,255)")
-
-
-rawLib = rawLib:gsub('Logo="rbxassetid://103859712365480"', 'Logo="rbxassetid://106249189352631"')
-
-
-local headerTarget = 'local J=c(p,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=C})local X=c("ImageLabel",{Position=UDim2.fromOffset(22,27),Size=UDim2.fromOffset(30,28),BackgroundTransparency=1,Image="",ImageColor3=a.Accent,ScaleType=Enum.ScaleType.Fit,Parent=J})u(X,k.Icon or t.Logo)d{Position=UDim2.fromOffset(60,25),Size=UDim2.new(1,-70,0,20),Text=k.Title or"Airflow",TextSize=20,Parent=J}d{Position=UDim2.fromOffset(60,45),Size=UDim2.new(1,-70,0,14),Text=k.Subtitle or"",TextSize=13,FontFace=i.Regular,TextColor3=a.Muted,Parent=J}'
-
-local newHeader = 'local J=c(p,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=C})c("ImageLabel",{Position=UDim2.fromOffset(22,18),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,Image="rbxassetid://106249189352631",ImageColor3=a.Text,ScaleType=Enum.ScaleType.Fit,Parent=J})d{Position=UDim2.fromOffset(55,24),Size=UDim2.new(1,-65,0,22),Text="SPECTRE",TextSize=21,FontFace=i.Bold,TextColor3=a.Text,Parent=J}d{Position=UDim2.fromOffset(55,46),Size=UDim2.new(1,-65,0,14),Text=k.Subtitle or"Touchline",TextSize=12,FontFace=i.Regular,TextColor3=a.Muted,Parent=J}'
-
-rawLib = replaceExact(rawLib, headerTarget, newHeader)
-
-
-rawLib = rawLib:gsub("AirFlow", "Spectre")
-rawLib = rawLib:gsub("Airflow", "Spectre")
-rawLib = rawLib:gsub("airflow", "spectre")
-rawLib = rawLib:gsub("OUTLAW", "SPECTRE")
-rawLib = rawLib:gsub("Outlaw", "Spectre")
-rawLib = rawLib:gsub("outlaw", "spectre")
-rawLib = rawLib:gsub("Kimi", "Spectre")
-rawLib = rawLib:gsub("kimi", "spectre")
-
-local PEAK = loadstring(rawLib)()
+local rawWindow = MacLib:Window({
+	Title = "Shadow",
+	Subtitle = "Touchline",
+	Size = UDim2.fromOffset(868, 650),
+	DragStyle = 1,
+	DisabledWindowControls = {},
+	ShowUserInfo = true,
+	Keybind = Enum.KeyCode.RightShift,
+	AcrylicBlur = false,
+})
 
 pcall(function()
-	PEAK:LoadFont({Name = "ValleySans"})
+	rawWindow:GlobalSetting({
+		Name = "UI Blur",
+		Default = rawWindow:GetAcrylicBlurState(),
+		Callback = function(bool)
+			rawWindow:SetAcrylicBlurState(bool)
+		end,
+	})
+	rawWindow:GlobalSetting({
+		Name = "Notifications",
+		Default = rawWindow:GetNotificationsState(),
+		Callback = function(bool)
+			rawWindow:SetNotificationsState(bool)
+		end,
+	})
+	rawWindow:GlobalSetting({
+		Name = "Show User Info",
+		Default = rawWindow:GetUserInfoState(),
+		Callback = function(bool)
+			rawWindow:SetUserInfoState(bool)
+		end,
+	})
 end)
 
-local Window = PEAK:CreateWindow({
-	Name = "SPECTRE",
-	Subtitle = "Touchline",
-	ToggleUIKeybind = "RightShift",
-	Loading = false
-})
+local macPlayers = game:GetService("Players")
+local macRunService = game:GetService("RunService")
+local macUIS = game:GetService("UserInputService")
+local macCoreGui = game:GetService("CoreGui")
+local macLP = macPlayers.LocalPlayer
+
+local macGui = nil
+pcall(function()
+	local parent = (macRunService:IsStudio() and macLP and macLP:FindFirstChildOfClass("PlayerGui")) or macCoreGui
+	for _, v in ipairs(parent:GetChildren()) do
+		if v:IsA("ScreenGui") and v.Name == "MacLib" then
+			macGui = v
+		end
+	end
+end)
+
+local uiConns = {}
+local uiThreads = {}
+local baseFrame = macGui and macGui:FindFirstChild("Base")
+pcall(function()
+	local cam = workspace.CurrentCamera
+	if cam then
+		local vp = cam.ViewportSize
+		if vp.X > 0 and vp.Y > 0 and (vp.X < 920 or vp.Y < 700) then
+			local sc = math.clamp(math.min((vp.X - 40) / 868, (vp.Y - 40) / 650), 0.48, 1)
+			rawWindow:SetScale(sc)
+		end
+	end
+end)
+
+pcall(function()
+	if baseFrame then
+		local holder = baseFrame:FindFirstChild("Sidebar")
+			and baseFrame.Sidebar:FindFirstChild("Information")
+			and baseFrame.Sidebar.Information:FindFirstChild("InformationHolder")
+		if holder then
+			local titleFrame = holder:FindFirstChild("TitleFrame")
+			local logoImg = Instance.new("ImageLabel")
+			logoImg.Name = "ShadowLogo"
+			logoImg.BackgroundTransparency = 1
+			logoImg.AnchorPoint = Vector2.new(0, 0.5)
+			logoImg.Position = UDim2.new(0, 0, 0.5, 0)
+			logoImg.Size = UDim2.fromOffset(30, 30)
+			logoImg.ScaleType = Enum.ScaleType.Fit
+			logoImg.Image = ShadowIcon
+			logoImg.Parent = holder
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 6)
+			corner.Parent = logoImg
+			if titleFrame then
+				titleFrame.Position = UDim2.fromOffset(38, 0)
+				titleFrame.Size = UDim2.new(1, -38, 1, 0)
+			end
+		end
+	end
+end)
+
+pcall(function()
+	if baseFrame then
+		local resBtn = Instance.new("TextButton")
+		resBtn.Name = "ResizeHandle"
+		resBtn.Text = ""
+		resBtn.AutoButtonColor = false
+		resBtn.BackgroundTransparency = 1
+		resBtn.AnchorPoint = Vector2.new(1, 1)
+		resBtn.Position = UDim2.new(1, 4, 1, 4)
+		resBtn.Size = UDim2.fromOffset(38, 38)
+		resBtn.ZIndex = 100
+		resBtn.Active = true
+		resBtn.Parent = baseFrame
+
+		local grip = Instance.new("Frame")
+		grip.Size = UDim2.fromOffset(22, 22)
+		grip.AnchorPoint = Vector2.new(1, 1)
+		grip.Position = UDim2.new(1, -4, 1, -4)
+		grip.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+		grip.BackgroundTransparency = 0.2
+		grip.BorderSizePixel = 0
+		grip.ZIndex = 101
+		grip.Parent = resBtn
+
+		local gc = Instance.new("UICorner")
+		gc.CornerRadius = UDim.new(0, 6)
+		gc.Parent = grip
+
+		local gs = Instance.new("UIStroke")
+		gs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		gs.Color = Color3.fromRGB(255, 255, 255)
+		gs.Transparency = 0.7
+		gs.Parent = grip
+
+		local bar1 = Instance.new("Frame")
+		bar1.Size = UDim2.fromOffset(11, 2)
+		bar1.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar1.Position = UDim2.new(0.5, -1, 0.5, -1)
+		bar1.Rotation = -45
+		bar1.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
+		bar1.BorderSizePixel = 0
+		bar1.ZIndex = 102
+		bar1.Parent = grip
+
+		local bar2 = Instance.new("Frame")
+		bar2.Size = UDim2.fromOffset(6, 2)
+		bar2.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar2.Position = UDim2.new(0.5, 3, 0.5, 3)
+		bar2.Rotation = -45
+		bar2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
+		bar2.BorderSizePixel = 0
+		bar2.ZIndex = 102
+		bar2.Parent = grip
+
+		local resizing, rInput, rStartDist, rStartScale, rCenter = false, nil, 1, 1, Vector2.new(0, 0)
+		resBtn.InputBegan:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+				resizing = true
+				rInput = inp
+				rCenter = baseFrame.AbsolutePosition + baseFrame.AbsoluteSize * 0.5
+				local dx = inp.Position.X - rCenter.X
+				local dy = inp.Position.Y - rCenter.Y
+				rStartDist = math.max(80, math.sqrt(dx * dx + dy * dy))
+				rStartScale = rawWindow:GetScale() or 1
+				gs.Transparency = 0.25
+				inp.Changed:Connect(function()
+					if inp.UserInputState == Enum.UserInputState.End then
+						resizing = false
+						gs.Transparency = 0.7
+					end
+				end)
+			end
+		end)
+		table.insert(uiConns, macUIS.InputChanged:Connect(function(inp)
+			if resizing and (inp == rInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
+				local dx = inp.Position.X - rCenter.X
+				local dy = inp.Position.Y - rCenter.Y
+				local curDist = math.max(40, math.sqrt(dx * dx + dy * dy))
+				local newScale = math.clamp(rStartScale * (curDist / rStartDist), 0.35, 1.5)
+				rawWindow:SetScale(newScale)
+			end
+		end))
+		table.insert(uiConns, macUIS.InputEnded:Connect(function(inp)
+			if resizing and (inp == rInput or inp.UserInputType == Enum.UserInputType.MouseButton1) then
+				resizing = false
+				gs.Transparency = 0.7
+			end
+		end))
+	end
+end)
+
+
+local toggleGui = nil
+local toggleBtn = nil
+pcall(function()
+	local gParent = nil
+	pcall(function()
+		if gethui then gParent = gethui() end
+	end)
+	if not gParent then gParent = macCoreGui end
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "ShadowMacToggle"
+	sg.ResetOnSpawn = false
+	sg.DisplayOrder = 101
+	sg.IgnoreGuiInset = true
+	sg.Parent = gParent
+
+	local btn = Instance.new("ImageButton")
+	btn.Name = "OpenButton"
+	btn.Size = UDim2.fromOffset(44, 44)
+	btn.Position = UDim2.new(0, 18, 0.5, -22)
+	btn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+	btn.BackgroundTransparency = 0.08
+	btn.BorderSizePixel = 0
+	btn.Image = ShadowIcon
+	btn.ScaleType = Enum.ScaleType.Fit
+	btn.AutoButtonColor = false
+	btn.Parent = sg
+
+	local uc = Instance.new("UICorner")
+	uc.CornerRadius = UDim.new(0, 10)
+	uc.Parent = btn
+
+	local us = Instance.new("UIStroke")
+	us.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	us.Color = Color3.fromRGB(255, 255, 255)
+	us.Transparency = 0.85
+	us.Parent = btn
+
+	local dragStartPos, btnStartPos, draggingBtn, movedDist = nil, nil, false, 0
+	btn.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			draggingBtn = true
+			dragStartPos = inp.Position
+			btnStartPos = btn.Position
+			movedDist = 0
+		end
+	end)
+	table.insert(uiConns, macUIS.InputChanged:Connect(function(inp)
+		if draggingBtn and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			local delta = inp.Position - dragStartPos
+			movedDist = delta.Magnitude
+			btn.Position = UDim2.new(btnStartPos.X.Scale, btnStartPos.X.Offset + delta.X, btnStartPos.Y.Scale, btnStartPos.Y.Offset + delta.Y)
+		end
+	end))
+	table.insert(uiConns, macUIS.InputEnded:Connect(function(inp)
+		if draggingBtn and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+			draggingBtn = false
+			if movedDist < 8 then
+				pcall(function()
+					rawWindow:SetState(not rawWindow:GetState())
+				end)
+			end
+		end
+	end))
+
+	toggleGui = sg
+	toggleBtn = btn
+end)
+
+local uiTabGroup = rawWindow:TabGroup()
+pcall(function()
+	if baseFrame then
+		for _, d in ipairs(baseFrame:GetDescendants()) do
+			if d:IsA("ScrollingFrame") then
+				d.ScrollBarThickness = 4
+			end
+		end
+		table.insert(uiConns, baseFrame.DescendantAdded:Connect(function(d)
+			if d:IsA("ScrollingFrame") then
+				d.ScrollBarThickness = 4
+			end
+		end))
+	end
+end)
+local isDestroyingWindow = false
+
+local Window = {
+	Gui = macGui,
+	Root = baseFrame,
+	OpenButton = toggleBtn,
+	ToggleGui = toggleGui,
+}
+
+function Window:Notify(tbl)
+	return rawWindow:Notify(tbl)
+end
+
+function Window:SetKeybind(kc)
+	return rawWindow:SetKeybind(kc)
+end
+
+function Window:SetState(st)
+	return rawWindow:SetState(st)
+end
+
+function Window:Toggle()
+	return rawWindow:SetState(not rawWindow:GetState())
+end
+
+function Window:SelectTab(tabObj)
+	if tabObj and tabObj._select then
+		tabObj:_select()
+	end
+end
+
+function Window:Destroy()
+	if isDestroyingWindow then return end
+	isDestroyingWindow = true
+	for _, c in ipairs(uiConns) do
+		pcall(function() c:Disconnect() end)
+	end
+	for _, t in ipairs(uiThreads) do
+		pcall(task.cancel, t)
+	end
+	pcall(function() if toggleGui then toggleGui:Destroy() end end)
+	pcall(function() rawWindow:Unload() end)
+end
+
+pcall(function()
+	rawWindow.onUnloaded(function()
+		if not isDestroyingWindow then
+			isDestroyingWindow = true
+			for _, c in ipairs(uiConns) do
+				pcall(function() c:Disconnect() end)
+			end
+			for _, t in ipairs(uiThreads) do
+				pcall(task.cancel, t)
+			end
+			pcall(function() if toggleGui then toggleGui:Destroy() end end)
+			pcall(function()
+				if getgenv()._ShadowTouchline_Cleanup then
+					getgenv()._ShadowTouchline_Cleanup()
+				end
+			end)
+		end
+	end)
+end)
+
+function Window:CreateTab(cfg)
+	cfg = cfg or {}
+	local rawTab = uiTabGroup:Tab({
+		Name = tostring(cfg.Name or "Tab"),
+	})
+	local curSec = nil
+	local secCount = 0
+
+	local function getSec()
+		if not curSec then
+			secCount = secCount + 1
+			curSec = rawTab:Section({ Side = "Left" })
+		end
+		return curSec
+	end
+
+	local tab = {}
+	function tab:_select()
+		rawTab:Select()
+	end
+
+	function tab:CreateSection(b)
+		local n = type(b) == "table" and (b.Name or b.Title or "") or tostring(b or "")
+		secCount = secCount + 1
+		local side = (secCount % 2 == 1) and "Left" or "Right"
+		curSec = rawTab:Section({ Side = side })
+		if n ~= "" then
+			curSec:Header({ Text = n })
+		end
+		return curSec
+	end
+
+	function tab:CreateParagraph(b)
+		b = b or {}
+		local p = getSec():Paragraph({
+			Header = tostring(b.Header or b.Title or ""),
+			Body = tostring(b.Body or b.Content or ""),
+		})
+		return {
+			_raw = p,
+			Set = function(_, hdr, body)
+				if type(hdr) == "table" then
+					if hdr.Title or hdr.Header then pcall(function() p:UpdateHeader(tostring(hdr.Title or hdr.Header)) end) end
+					if hdr.Content or hdr.Body then pcall(function() p:UpdateBody(tostring(hdr.Content or hdr.Body)) end) end
+				else
+					if hdr ~= nil then pcall(function() p:UpdateHeader(tostring(hdr)) end) end
+					if body ~= nil then pcall(function() p:UpdateBody(tostring(body)) end) end
+				end
+			end,
+		}
+	end
+
+	function tab:CreateLabel(b)
+		local lcfg = type(b) == "table" and b or { Text = tostring(b or "") }
+		local lbl = getSec():Label({ Text = tostring(lcfg.Text or lcfg.Name or "") })
+		if type(lcfg.Update) == "function" then
+			local rate = tonumber(lcfg.UpdateRate) or 1
+			if rate <= 0.5 then
+				local conn = macRunService.RenderStepped:Connect(function()
+					local ok, res = pcall(lcfg.Update)
+					if ok and res ~= nil then
+						pcall(function() lbl:UpdateName(tostring(res)) end)
+					end
+				end)
+				table.insert(uiConns, conn)
+			else
+				local thr = task.spawn(function()
+					while not isDestroyingWindow do
+						local ok, res = pcall(lcfg.Update)
+						if ok and res ~= nil then
+							pcall(function() lbl:UpdateName(tostring(res)) end)
+						end
+						task.wait(rate)
+					end
+				end)
+				table.insert(uiThreads, thr)
+			end
+		end
+		return {
+			_raw = lbl,
+			Set = function(_, txt)
+				pcall(function() lbl:UpdateName(tostring(txt or "")) end)
+			end,
+		}
+	end
+
+	function tab:CreateButton(b)
+		b = b or {}
+		local sec = getSec()
+		local btn = sec:Button({
+			Name = tostring(b.Name or "Button"),
+			Callback = b.Callback,
+		})
+		if b.Desc and b.Desc ~= "" then
+			sec:SubLabel({ Text = tostring(b.Desc) })
+		end
+		return btn
+	end
+
+	function tab:CreateToggle(b)
+		b = b or {}
+		local sec = getSec()
+		local def = b.CurrentValue
+		if def == nil then def = b.Default end
+		local state = def == true
+		local tog = sec:Toggle({
+			Name = tostring(b.Name or "Toggle"),
+			Default = state,
+			Callback = function(v)
+				state = v
+				if b.Callback then b.Callback(v) end
+			end,
+		})
+		return {
+			_raw = tog,
+			Set = function(_, v)
+				local nv = v == true
+				if tog:GetState() ~= nv then
+					tog:UpdateState(nv)
+				end
+			end,
+			Get = function()
+				return tog:GetState()
+			end,
+		}
+	end
+
+	function tab:CreateSlider(b)
+		b = b or {}
+		local sec = getSec()
+		local minV = (b.Range and b.Range[1]) or b.Min or b.Minimum or 0
+		local maxV = (b.Range and b.Range[2]) or b.Max or b.Maximum or 100
+		local step = b.Increment or b.Step or 1
+		local defV = math.clamp(tonumber(b.CurrentValue or b.Default or minV) or minV, minV, maxV)
+		local disp = "Round"
+		if step < 0.1 then
+			disp = "Hundredths"
+		elseif step < 1 then
+			disp = "Tenths"
+		end
+		local curVal = defV
+		local capBar = nil
+		local capConn = baseFrame and baseFrame.DescendantAdded:Connect(function(d)
+			if d.Name == "SliderBar" then
+				capBar = d
+			end
+		end)
+		local sld = sec:Slider({
+			Name = tostring(b.Name or "Slider"),
+			Minimum = minV,
+			Maximum = maxV,
+			Default = defV,
+			DisplayMethod = disp,
+			Callback = function(rawVal)
+				local out = rawVal
+				if step and step > 0 then
+					out = math.floor(rawVal / step + 0.5) * step
+					out = math.floor(out * 1000 + 0.5) / 1000
+				end
+				out = math.clamp(out, minV, maxV)
+				curVal = out
+				if b.Callback then b.Callback(out) end
+			end,
+		})
+		if capConn then capConn:Disconnect() end
+		pcall(function()
+			if capBar then
+				local head = capBar:FindFirstChild("SliderHead")
+				if head then
+					head.Size = UDim2.fromOffset(16, 16)
+				end
+				local sElems = capBar.Parent
+				local sFrame = sElems and sElems.Parent
+				local sName = sFrame and sFrame:FindFirstChild("SliderName")
+				if sName and sElems then
+					local nc = sName:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
+					nc.MaxSize = Vector2.new(math.max(95, math.floor(sElems.AbsoluteSize.X * 0.42)), 999)
+					nc.Parent = sName
+					table.insert(uiConns, sElems:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+						nc.MaxSize = Vector2.new(math.max(95, math.floor(sElems.AbsoluteSize.X * 0.42)), 999)
+					end))
+				end
+				local scroller = capBar:FindFirstAncestorWhichIsA("ScrollingFrame")
+				local touchZone = Instance.new("TextButton")
+				touchZone.Name = "TouchSliderZone"
+				touchZone.Text = ""
+				touchZone.AutoButtonColor = false
+				touchZone.BackgroundTransparency = 1
+				touchZone.AnchorPoint = Vector2.new(0.5, 0.5)
+				touchZone.Position = UDim2.fromScale(0.5, 0.5)
+				touchZone.Size = UDim2.new(1, 14, 0, 32)
+				touchZone.ZIndex = 30
+				touchZone.Active = true
+				touchZone.Parent = capBar
+
+				local sliding, sInput, lastDragVal = false, nil, nil
+				local function applySlide(inp)
+					local w = math.max(1, capBar.AbsoluteSize.X)
+					local ratio = math.clamp((inp.Position.X - capBar.AbsolutePosition.X) / w, 0, 1)
+					local raw = minV + ratio * (maxV - minV)
+					local out = raw
+					if step and step > 0 then
+						out = math.floor(raw / step + 0.5) * step
+						out = math.floor(out * 1000 + 0.5) / 1000
+					end
+					out = math.clamp(out, minV, maxV)
+					if out ~= lastDragVal then
+						lastDragVal = out
+						sld:UpdateValue(out)
+					end
+				end
+				local function endSlide()
+					if not sliding then return end
+					sliding = false
+					sInput = nil
+					if scroller then scroller.ScrollingEnabled = true end
+				end
+				touchZone.InputBegan:Connect(function(inp)
+					if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+						sliding = true
+						sInput = inp
+						lastDragVal = nil
+						if scroller then scroller.ScrollingEnabled = false end
+						applySlide(inp)
+						inp.Changed:Connect(function()
+							if inp.UserInputState == Enum.UserInputState.End then
+								endSlide()
+							end
+						end)
+					end
+				end)
+				table.insert(uiConns, macUIS.InputChanged:Connect(function(inp)
+					if sliding and (inp == sInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
+						applySlide(inp)
+					end
+				end))
+				table.insert(uiConns, macUIS.InputEnded:Connect(function(inp)
+					if sliding and (inp == sInput or inp.UserInputType == Enum.UserInputType.MouseButton1) then
+						endSlide()
+					end
+				end))
+			end
+		end)
+		return {
+			_raw = sld,
+			Set = function(_, v)
+				local nv = tonumber(v)
+				if nv then
+					nv = math.clamp(nv, minV, maxV)
+					sld:UpdateValue(nv)
+				end
+			end,
+			Get = function()
+				return curVal
+			end,
+		}
+	end
+
+	function tab:CreateInput(b)
+		b = b or {}
+		local sec = getSec()
+		local def = tostring(b.Default or b.CurrentValue or "")
+		local inp = sec:Input({
+			Name = tostring(b.Name or "Input"),
+			Placeholder = tostring(b.PlaceholderText or b.Placeholder or ""),
+			AcceptedCharacters = "All",
+			Default = def,
+			Callback = function(text)
+				if b.Callback then b.Callback(text) end
+			end,
+		})
+		return {
+			_raw = inp,
+			Set = function(_, v)
+				local s = tostring(v or "")
+				pcall(function() inp:UpdateText(s) end)
+				if b.Callback then pcall(b.Callback, s) end
+			end,
+			Get = function()
+				local ok, res = pcall(function() return inp:GetInput() end)
+				return ok and res or ""
+			end,
+		}
+	end
+
+	function tab:CreateDropdown(b)
+		b = b or {}
+		local sec = getSec()
+		local opts = b.Options or {}
+		local curOpt = b.CurrentOption or b.Default
+		if type(curOpt) == "table" then curOpt = curOpt[1] end
+		local defIdx = nil
+		if type(curOpt) == "number" then
+			defIdx = curOpt
+		elseif curOpt ~= nil then
+			for i, v in ipairs(opts) do
+				if tostring(v) == tostring(curOpt) then
+					defIdx = i
+					break
+				end
+			end
+		end
+		local dd = sec:Dropdown({
+			Name = tostring(b.Name or "Dropdown"),
+			Search = #opts > 8,
+			Multi = false,
+			Required = true,
+			Options = opts,
+			Default = defIdx or (#opts > 0 and 1 or nil),
+			Callback = function(val)
+				if b.Callback then b.Callback(val) end
+			end,
+		})
+		return {
+			_raw = dd,
+			Set = function(_, val)
+				local target = type(val) == "table" and val[1] or val
+				if type(target) == "number" then
+					dd:UpdateSelection(target)
+					if b.Callback and opts[target] then b.Callback(opts[target]) end
+				elseif target ~= nil then
+					for i, v in ipairs(opts) do
+						if tostring(v) == tostring(target) then
+							dd:UpdateSelection(i)
+							if b.Callback then b.Callback(v) end
+							break
+						end
+					end
+				end
+			end,
+			Refresh = function(_, newOpts, selectedVal)
+				opts = newOpts or {}
+				dd:ClearOptions()
+				dd:InsertOptions(opts)
+				local selIdx = nil
+				if selectedVal ~= nil then
+					local st = type(selectedVal) == "table" and selectedVal[1] or selectedVal
+					for i, v in ipairs(opts) do
+						if tostring(v) == tostring(st) then
+							selIdx = i
+							break
+						end
+					end
+				end
+				if selIdx then
+					dd:UpdateSelection(selIdx)
+				elseif #opts > 0 then
+					dd:UpdateSelection(1)
+				end
+			end,
+		}
+	end
+
+	function tab:CreateKeybind(b)
+		b = b or {}
+		local sec = getSec()
+		local defKey = nil
+		local ck = b.CurrentKeybind or b.Default
+		if typeof(ck) == "EnumItem" then
+			defKey = ck
+		elseif type(ck) == "string" and ck ~= "" and ck ~= "None" and Enum.KeyCode[ck] then
+			defKey = Enum.KeyCode[ck]
+		end
+		return sec:Keybind({
+			Name = tostring(b.Name or "Keybind"),
+			Default = defKey,
+			Callback = b.Callback,
+			onBinded = b.onBinded,
+		})
+	end
+
+	return tab
+end
+Window.Tab = Window.CreateTab
 
 local v1 = {}
 function v1:Notify(tbl)
 	tbl = tbl or {}
 	pcall(function()
 		Window:Notify({
-			Title = tostring(tbl.Title or "Spectre"),
-			Content = tostring(tbl.Content or tbl.Title or ""),
-			Type = tbl.Type or "Success",
-			Duration = tonumber(tbl.Duration) or 3,
-			Icon = tbl.Icon or "bell"
+			Title = tostring(tbl.Title or "Shadow"),
+			Description = tostring(tbl.Content or tbl.Description or tbl.Title or ""),
+			Lifetime = tonumber(tbl.Duration or tbl.Lifetime) or 3,
 		})
 	end)
 end
@@ -161,7 +863,7 @@ task.spawn(function()
 end)
 
 v5:CreateSection("Welcome")
-v5:CreateParagraph({Title = func1() .. ", " .. (LocalPlayer.DisplayName or LocalPlayer.Name), Content = "Welcome to SPECTRE Hub. Clean Black & White edition."})
+v5:CreateParagraph({Title = func1() .. ", " .. (LocalPlayer.DisplayName or LocalPlayer.Name), Content = "Welcome to Shadow Hub."})
 
 v5:CreateSection("System Information")
 v5:CreateLabel({
@@ -233,12 +935,12 @@ v5:CreateLabel({
 	UpdateRate = 1,
 })
 
-local SpectreCfg = {controls = {}, order = {}}
+local ShadowCfg = {controls = {}, order = {}}
 
 
 do
 local function loadTouchlineFeatures()
-local SpectreNotify = v1
+local ShadowNotify = v1
 local tbl, Players, UserInputService, RunService, LocalPlayer, CurrentCamera, tbl1, tbl2, func, func1, func2, func3, flag, num, func4, v4, v5, v6, func5, num2, num3, num4, num5, func6, v7, v8, v9, v10, v13, v15
 tbl = {}
 Players = game:GetService("Players")
@@ -252,17 +954,17 @@ local tbl24 = {Elements = {}, Listening = false}
 
 func5 = function(title, content, duration)
 	pcall(function()
-		SpectreNotify:Notify({Title = tostring(title or "Spectre"), Content = tostring(content or ""), Duration = tonumber(duration) or 3})
+		ShadowNotify:Notify({Title = tostring(title or "Shadow"), Content = tostring(content or ""), Duration = tonumber(duration) or 3})
 	end)
 end
 
 local function registerControl(tabLabel, name, getter, setter)
 	local key = tostring(tabLabel) .. "/" .. tostring(name or "Control")
 	local base, n = key, 2
-	while SpectreCfg.controls[key] do key = base .. " #" .. n n = n + 1 end
+	while ShadowCfg.controls[key] do key = base .. " #" .. n n = n + 1 end
 	local okd, dv = pcall(getter)
-	SpectreCfg.controls[key] = {get = getter, set = setter, default = okd and dv or nil}
-	table.insert(SpectreCfg.order, key)
+	ShadowCfg.controls[key] = {get = getter, set = setter, default = okd and dv or nil}
+	table.insert(ShadowCfg.order, key)
 end
 
 local TAB_RENAME = {}
@@ -2586,184 +3288,239 @@ do
 	local pingSpoofRealistic = true
 	local pingSpoofJitter = 5
 	local pingSpoofConnections = {}
-	
+
 	local function stopPingSpoofer()
-	pingSpoofActive = false
-	for _, item in ipairs(pingSpoofConnections) do
-		if type(item) == "thread" then
-			pcall(task.cancel, item)
-		elseif type(item) == "RBXScriptConnection" then
-			pcall(function() item:Disconnect() end)
+		pingSpoofActive = false
+		for _, item in ipairs(pingSpoofConnections) do
+			if type(item) == "thread" then
+				pcall(task.cancel, item)
+			elseif type(item) == "RBXScriptConnection" then
+				pcall(function() item:Disconnect() end)
+			elseif type(item) == "function" then
+				pcall(item)
+			end
 		end
-	end
-	table.clear(pingSpoofConnections)
-	pcall(function() RunService:UnbindFromRenderStep("PingSpoofLock") end)
-	
-	pcall(function()
-		local RobloxGui = CoreGui:FindFirstChild("RobloxGui")
-		if RobloxGui then
-			local PerformanceStats = RobloxGui:FindFirstChild("PerformanceStats")
-			if PerformanceStats then
-				for _, child in ipairs(PerformanceStats:GetChildren()) do
-					local TitleLabel = child:FindFirstChild("TitleLabel", true)
-					if TitleLabel and TitleLabel.Text:lower():gsub(" ", ""):find("networkping") then
-						local PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
-						if PS_BarFrame then
-							PS_BarFrame.Visible = true
+		table.clear(pingSpoofConnections)
+		pcall(function() RunService:UnbindFromRenderStep("PingSpoofLock") end)
+
+		pcall(function()
+			local RobloxGui = CoreGui:FindFirstChild("RobloxGui")
+			if RobloxGui then
+				local PerformanceStats = RobloxGui:FindFirstChild("PerformanceStats")
+				if PerformanceStats then
+					for _, child in ipairs(PerformanceStats:GetChildren()) do
+						local TitleLabel = child:FindFirstChild("TitleLabel", true)
+						if TitleLabel and TitleLabel.Text:lower():find("ping") then
+							local PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
+							if PS_BarFrame then
+								PS_BarFrame.Visible = true
+							end
+							local customGraph = child:FindFirstChild("FinalStableGraph", true)
+							if customGraph then
+								customGraph:Destroy()
+							end
+							break
 						end
-						local customGraph = child:FindFirstChild("FinalStableGraph", true)
-						if customGraph then
-							customGraph:Destroy()
-						end
-						break
 					end
 				end
 			end
-		end
-	end)
+		end)
 	end
-	
+
 	local function startPingSpoofer()
-	stopPingSpoofer()
-	pingSpoofActive = true
-	
-	local RobloxGui = CoreGui:FindFirstChild("RobloxGui") or CoreGui:WaitForChild("RobloxGui", 5)
-	if not RobloxGui then return end
-	local PerformanceStats = RobloxGui:FindFirstChild("PerformanceStats")
-	if not PerformanceStats then return end
-	
-	local pingStatFrame = nil
-	local ValueLabel = nil
-	local PS_BarFrame = nil
-	
-	for _, child in ipairs(PerformanceStats:GetChildren()) do
-		local TitleLabel = child:FindFirstChild("TitleLabel", true)
-		if TitleLabel and TitleLabel.Text:lower():gsub(" ", ""):find("networkping") then
-			pingStatFrame = child
-			ValueLabel = child:FindFirstChild("ValueLabel", true)
-			PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
-			break
-		end
-	end
-	
-	if not pingStatFrame then return end
-	
-	local labels = {}
-	for _, desc in ipairs(pingStatFrame:GetDescendants()) do
-		if desc:IsA("TextLabel") then
-			if desc.Text:find("Current:") then
-				labels.Current = desc
-			elseif desc.Text:find("Average:") then
-				labels.Average = desc
+		stopPingSpoofer()
+		pingSpoofActive = true
+
+		local RobloxGui = CoreGui:FindFirstChild("RobloxGui") or CoreGui:WaitForChild("RobloxGui", 5)
+		local PerformanceStats = RobloxGui and RobloxGui:FindFirstChild("PerformanceStats")
+
+		local pingStatFrame = nil
+		local ValueLabel = nil
+		local PS_BarFrame = nil
+
+		if PerformanceStats then
+			for _, child in ipairs(PerformanceStats:GetChildren()) do
+				local TitleLabel = child:FindFirstChild("TitleLabel", true)
+				if TitleLabel and TitleLabel.Text:lower():find("ping") then
+					pingStatFrame = child
+					ValueLabel = child:FindFirstChild("ValueLabel", true)
+					PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
+					break
+				end
 			end
 		end
-	end
-	
-	if PS_BarFrame then
-		PS_BarFrame.Visible = false
-	end
-	
-	local oldGraph = pingStatFrame:FindFirstChild("FinalStableGraph", true)
-	if oldGraph then
-		pcall(function() oldGraph:Destroy() end)
-	end
-	
-	local graphFrame = Instance.new("Frame")
-	graphFrame.Name = "FinalStableGraph"
-	graphFrame.Parent = PS_BarFrame and PS_BarFrame.Parent or pingStatFrame
-	graphFrame.Size = PS_BarFrame and PS_BarFrame.Size or UDim2.new(1, 0, 1, 0)
-	graphFrame.Position = PS_BarFrame and PS_BarFrame.Position or UDim2.new(0, 0, 0, 0)
-	graphFrame.BackgroundTransparency = 1
-	graphFrame.ClipsDescendants = true
-	
-	local listLayout = Instance.new("UIListLayout")
-	listLayout.Parent = graphFrame
-	listLayout.FillDirection = Enum.FillDirection.Horizontal
-	listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	listLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	listLayout.Padding = UDim.new(0, 0)
-	
-	local barFrames = {}
-	local history = {}
-	for i = 1, 50 do
-		history[i] = pingSpoofTarget
-		local bar = Instance.new("Frame")
-		bar.Parent = graphFrame
-		bar.BorderSizePixel = 0
-		bar.LayoutOrder = i
-		bar.Size = UDim2.new(0.02, 0, math.clamp(pingSpoofTarget / 100, 0.05, 1), 0)
-		if pingSpoofTarget >= 60 then
-			bar.BackgroundColor3 = Color3.fromRGB(255, 40, 40)
-		elseif pingSpoofTarget >= 30 then
-			bar.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
-		else
-			bar.BackgroundColor3 = Color3.fromRGB(85, 255, 0)
+
+		if PS_BarFrame then
+			PS_BarFrame.Visible = false
 		end
-		table.insert(barFrames, bar)
-	end
-	
-	local currentVal = pingSpoofTarget
-	local targetGoal = pingSpoofTarget
-	local displayCurrent = pingSpoofTarget
-	local displayAverage = pingSpoofTarget
-	local rollingSum = pingSpoofTarget * 50
-	local tickCount = 0
-	
-	local simThread = task.spawn(function()
-		while pingSpoofActive do
-			if pingSpoofRealistic then
-				tickCount = tickCount + 1
-				if tickCount >= 3 then
-					tickCount = 0
-					local minP = math.max(1, pingSpoofTarget - pingSpoofJitter)
-					local maxP = pingSpoofTarget + pingSpoofJitter
-					local jitter = (math.random(-pingSpoofJitter * 10, pingSpoofJitter * 10) / 10)
-					if math.random(1, 20) == 1 then
-						jitter = jitter + math.random(2, 4)
-					end
-					targetGoal = math.clamp(pingSpoofTarget + jitter, minP, maxP + 4)
-				end
-				currentVal = currentVal + (targetGoal - currentVal) * 0.45 + (math.random(-2, 2) / 10)
-				currentVal = math.max(1, currentVal)
+
+		local graphFrame = Instance.new("Frame")
+		graphFrame.Name = "FinalStableGraph"
+		graphFrame.Parent = PS_BarFrame and PS_BarFrame.Parent or pingStatFrame or PerformanceStats or RobloxGui
+		graphFrame.Size = PS_BarFrame and PS_BarFrame.Size or UDim2.new(1, 0, 1, 0)
+		graphFrame.Position = PS_BarFrame and PS_BarFrame.Position or UDim2.new(0, 0, 0, 0)
+		graphFrame.BackgroundTransparency = 1
+		graphFrame.ClipsDescendants = true
+
+		local listLayout = Instance.new("UIListLayout")
+		listLayout.Parent = graphFrame
+		listLayout.FillDirection = Enum.FillDirection.Horizontal
+		listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		listLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		listLayout.Padding = UDim.new(0, 0)
+
+		local barFrames = {}
+		local history = {}
+		for i = 1, 50 do
+			history[i] = pingSpoofTarget
+			local bar = Instance.new("Frame")
+			bar.Parent = graphFrame
+			bar.BorderSizePixel = 0
+			bar.LayoutOrder = i
+			bar.Size = UDim2.new(0.02, 0, math.clamp(pingSpoofTarget / 100, 0.05, 1), 0)
+			if pingSpoofTarget >= 60 then
+				bar.BackgroundColor3 = Color3.fromRGB(255, 40, 40)
+			elseif pingSpoofTarget >= 30 then
+				bar.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
 			else
-				currentVal = pingSpoofTarget
+				bar.BackgroundColor3 = Color3.fromRGB(85, 255, 0)
 			end
-	
-			local removedVal = table.remove(history, 1) or pingSpoofTarget
-			table.insert(history, currentVal)
-			rollingSum = rollingSum - removedVal + currentVal
-			displayAverage = rollingSum / #history
-			displayCurrent = currentVal
-	
-			local maxScale = math.max(100, pingSpoofTarget * 1.3)
-			for i, bar in ipairs(barFrames) do
-				local val = history[i] or currentVal
-				bar.Size = UDim2.new(0.02, 0, math.clamp(val / maxScale, 0.05, 1), 0)
-				if val >= 60 then
-					bar.BackgroundColor3 = Color3.fromRGB(255, 40, 40)
-				elseif val >= 30 then
-					bar.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
+			table.insert(barFrames, bar)
+		end
+
+		local currentVal = pingSpoofTarget
+		local targetGoal = pingSpoofTarget
+		local displayCurrent = pingSpoofTarget
+		local displayAverage = pingSpoofTarget
+		local rollingSum = pingSpoofTarget * 50
+		local tickCount = 0
+
+		pcall(function()
+			local Stats = game:GetService("Stats")
+			local DataPing = Stats.Network.ServerStatsItem:FindFirstChild("Data Ping")
+			if DataPing and hookfunction then
+				local oldGet
+				oldGet = hookfunction(DataPing.GetValue, newcclosure(function(self, ...)
+					if pingSpoofActive and self == DataPing then
+						return displayCurrent
+					end
+					return oldGet(self, ...)
+				end))
+				table.insert(pingSpoofConnections, function()
+					pcall(hookfunction, DataPing.GetValue, oldGet)
+				end)
+			end
+		end)
+
+		local simThread = task.spawn(function()
+			while pingSpoofActive do
+				if pingSpoofRealistic then
+					tickCount = tickCount + 1
+					if tickCount >= 3 then
+						tickCount = 0
+						local minP = math.max(1, pingSpoofTarget - pingSpoofJitter)
+						local maxP = pingSpoofTarget + pingSpoofJitter
+						local jitter = (math.random(-pingSpoofJitter * 10, pingSpoofJitter * 10) / 10)
+						if math.random(1, 20) == 1 then
+							jitter = jitter + math.random(2, 4)
+						end
+						targetGoal = math.clamp(pingSpoofTarget + jitter, minP, maxP + 4)
+					end
+					currentVal = currentVal + (targetGoal - currentVal) * 0.45 + (math.random(-2, 2) / 10)
+					currentVal = math.max(1, currentVal)
 				else
-					bar.BackgroundColor3 = Color3.fromRGB(85, 255, 0)
+					currentVal = pingSpoofTarget
+				end
+
+				local removedVal = table.remove(history, 1) or pingSpoofTarget
+				table.insert(history, currentVal)
+				rollingSum = rollingSum - removedVal + currentVal
+				displayAverage = rollingSum / #history
+				displayCurrent = currentVal
+
+				if not PS_BarFrame or not PS_BarFrame.Parent then
+					local pS = CoreGui:FindFirstChild("RobloxGui") and CoreGui.RobloxGui:FindFirstChild("PerformanceStats")
+					if pS then
+						for _, child in ipairs(pS:GetChildren()) do
+							local tl = child:FindFirstChild("TitleLabel", true)
+							if tl and tl.Text:lower():find("ping") then
+								PS_BarFrame = child:FindFirstChild("PS_BarFrame", true)
+								if PS_BarFrame then
+									PS_BarFrame.Visible = false
+									graphFrame.Parent = PS_BarFrame.Parent
+									graphFrame.Size = PS_BarFrame.Size
+									graphFrame.Position = PS_BarFrame.Position
+								end
+								break
+							end
+						end
+					end
+				end
+
+				local maxScale = math.max(100, pingSpoofTarget * 1.3)
+				for i, bar in ipairs(barFrames) do
+					local val = history[i] or currentVal
+					bar.Size = UDim2.new(0.02, 0, math.clamp(val / maxScale, 0.05, 1), 0)
+					if val >= 60 then
+						bar.BackgroundColor3 = Color3.fromRGB(255, 40, 40)
+					elseif val >= 30 then
+						bar.BackgroundColor3 = Color3.fromRGB(255, 200, 0)
+					else
+						bar.BackgroundColor3 = Color3.fromRGB(85, 255, 0)
+					end
+				end
+
+				task.wait(0.35)
+			end
+		end)
+		table.insert(pingSpoofConnections, simThread)
+
+		local function spoofText(txt, sCur, sAvg, cInt)
+			if txt:find("Current:") then
+				return "Current: " .. sCur
+			elseif txt:find("Average:") then
+				return "Average: " .. sAvg
+			else
+				local low = txt:lower()
+				if low:find("ping:") or low:find("data ping") or low:find("ping / rtt") or low:find("ping/rtt") then
+					if txt:find("%d+.*ms") then
+						return (txt:gsub("[%d%.]+%s*ms", sCur))
+					else
+						return (txt:gsub(":%s*[%d%.]+", ": " .. tostring(cInt)))
+					end
 				end
 			end
-	
-			task.wait(0.35)
+			return nil
 		end
-	end)
-	table.insert(pingSpoofConnections, simThread)
-	
-	RunService:BindToRenderStep("PingSpoofLock", Enum.RenderPriority.Last.Value, function()
-		if not pingSpoofActive then return end
-		local curInt = math.floor(displayCurrent + 0.5)
-		local avgInt = math.floor(displayAverage + 0.5)
-		local strCur = tostring(curInt) .. " ms"
-		local strAvg = tostring(avgInt) .. " ms"
-		if ValueLabel then ValueLabel.Text = strCur end
-		if labels.Current then labels.Current.Text = "Current: " .. strCur end
-		if labels.Average then labels.Average.Text = "Average: " .. strAvg end
-	end)
-	table.insert(pingSpoofConnections, "PingSpoofLock")
+
+		RunService:BindToRenderStep("PingSpoofLock", Enum.RenderPriority.Last.Value, function()
+			if not pingSpoofActive then return end
+			local curInt = math.floor(displayCurrent + 0.5)
+			local avgInt = math.floor(displayAverage + 0.5)
+			local strCur = tostring(curInt) .. " ms"
+			local strAvg = tostring(avgInt) .. " ms"
+
+			pcall(function()
+				for _, desc in ipairs(CoreGui:GetDescendants()) do
+					if desc:IsA("TextLabel") then
+						local txt = desc.Text
+						if txt and txt ~= "" then
+							local newTxt = spoofText(txt, strCur, strAvg, curInt)
+							if newTxt then
+								desc.Text = newTxt
+							elseif desc.Name == "ValueLabel" then
+								local p = desc.Parent
+								local tl = p and p:FindFirstChild("TitleLabel", true)
+								if tl and tl.Text:lower():find("ping") then
+									desc.Text = strCur
+								end
+							end
+						end
+					end
+				end
+			end)
+		end)
+		table.insert(pingSpoofConnections, "PingSpoofLock")
 	end
 
 	v60:AddToggle({
@@ -2977,14 +3734,11 @@ do
 				if Window.Gui then
 					Window.Gui.Enabled = not enable
 				end
+				if Window.ToggleGui then
+					Window.ToggleGui.Enabled = not enable
+				end
 				if Window.OpenButton then
 					Window.OpenButton.Visible = not enable
-				end
-				if enable and Window.Root then
-					Window.Root.Visible = false
-					if Window.Open then
-						Window.Open = false
-					end
 				end
 			end
 		end)
@@ -2996,7 +3750,7 @@ do
 				if not parent then return end
 
 				local sg = Instance.new("ScreenGui")
-				sg.Name = "SP_SecretSensor"
+				sg.Name = "Shadow_SecretSensor"
 				sg.ResetOnSpawn = false
 				sg.DisplayOrder = 999999
 				sg.IgnoreGuiInset = true
@@ -3083,12 +3837,12 @@ do
 	local tbl42 = {}
 	local tbl43 = {}
 	local function func64(arg1)
-		local SpectreSky = Lighting:FindFirstChild("SpectreSky")
-		if SpectreSky then
-			SpectreSky:Destroy()
+		local ShadowSky = Lighting:FindFirstChild("ShadowSky")
+		if ShadowSky then
+			ShadowSky:Destroy()
 		end
 		local sky = Instance.new("Sky")
-		sky.Name = "SpectreSky"
+		sky.Name = "ShadowSky"
 		sky.SkyboxBk = "rbxassetid://" .. arg1.Bk
 		sky.SkyboxDn = "rbxassetid://" .. arg1.Dn
 		sky.SkyboxFt = "rbxassetid://" .. arg1.Ft
@@ -3293,7 +4047,7 @@ v63:CreateInput({
 	Name = "TargetTimeDelayFacctorTenths",
 	Desc = "e.g: 4",
 	PlaceholderText = "Value...",
-	Flag = "SpectreInput2",
+	Flag = "ShadowInput2",
 	Callback = function(arg1)
 		pcall(function()
 			setfflag("TargetTimeDelayFacctorTenths", tostring(arg1))
@@ -3304,7 +4058,7 @@ v63:CreateInput({
 	Name = "InterpolationMaxDelayMSec",
 	Desc = "e.g: 60",
 	PlaceholderText = "Value...",
-	Flag = "SpectreInput3",
+	Flag = "ShadowInput3",
 	Callback = function(arg1)
 		pcall(function()
 			setfflag("InterpolationMaxDelayMSec", tostring(arg1))
@@ -3315,7 +4069,7 @@ v63:CreateInput({
 	Name = "S2PhysicsSenderRate",
 	Desc = "e.g: 38720",
 	PlaceholderText = "Value...",
-	Flag = "SpectreInput4",
+	Flag = "ShadowInput4",
 	Callback = function(arg1)
 		pcall(function()
 			setfflag("S2PhysicsSenderRate", tostring(arg1))
@@ -3332,7 +4086,7 @@ v63:CreateInput({
 	Name = "FFlag JSON",
 	Desc = "Paste Your FFlags",
 	PlaceholderText = "FFlag JSON...",
-	Flag = "SpectreInput5",
+	Flag = "ShadowInput5",
 	Callback = function(arg1)
 		if not arg1 or arg1 == "" then
 			return
@@ -3432,7 +4186,7 @@ v63:CreateInput({
 	Name = "Anti-Aliasing (MSAA)",
 	Desc = "1x, 2x, 4x, 8x",
 	PlaceholderText = "MSAA level...",
-	Flag = "SpectreInput7",
+	Flag = "ShadowInput7",
 	Callback = function(arg1)
 		local num = tonumber(arg1)
 		if num then
@@ -3446,7 +4200,7 @@ v63:CreateInput({
 	Name = "Texture Quality",
 	Desc = "0 Lowest / 3 High / -1 Auto",
 	PlaceholderText = "0 - 4 or -1...",
-	Flag = "SpectreInput8",
+	Flag = "ShadowInput8",
 	Callback = function(arg1)
 		local num = tonumber(arg1)
 		if not num then
@@ -3480,7 +4234,7 @@ v63:CreateToggle({
 	Name = "Disable Player Shadows",
 	Desc = "Remove player shadows",
 	CurrentValue = false,
-	Flag = "SpectreToggle13",
+	Flag = "ShadowToggle13",
 	Callback = function(arg1)
 		pcall(function()
 			setfflag("FIntRenderShadowIntensity", arg1 and "0" or "1")
@@ -3491,7 +4245,7 @@ v63:CreateToggle({
 	Name = "Disable PostFX",
 	Desc = "Disable post-processing effects",
 	CurrentValue = false,
-	Flag = "SpectreToggle14",
+	Flag = "ShadowToggle14",
 	Callback = function(arg1)
 		pcall(function()
 			setfflag("FFlagDisablePostFx", arg1 and "true" or "false")
@@ -3502,7 +4256,7 @@ v63:CreateToggle({
 	Name = "Disable Terrain Textures",
 	Desc = "Remove terrain textures",
 	CurrentValue = false,
-	Flag = "SpectreToggle15",
+	Flag = "ShadowToggle15",
 	Callback = function(arg1)
 		pcall(function()
 			setfflag("FIntTerrainArraySliceSize", arg1 and "0" or "2")
@@ -3513,7 +4267,7 @@ v63:CreateToggle({
 end
 local ok_tl, err_tl = pcall(loadTouchlineFeatures)
 if not ok_tl then
-	warn("[Spectre] Touchline features error: " .. tostring(err_tl))
+	warn("[Shadow] Touchline features error: " .. tostring(err_tl))
 	pcall(function() v1:Notify({Title = "Touchline", Content = "Some features failed: " .. tostring(err_tl):sub(1, 90), Type = "Error", Duration = 6}) end)
 end
 end
@@ -3521,7 +4275,7 @@ end
 
 local v32 = Window:CreateTab({Name = "Settings", Desc = "Configs & UI", Icon = "settings"})
 
-local CFG_DIR = "SpectreTouchline_Configs"
+local CFG_DIR = "ShadowTouchline_Configs"
 local AUTOLOAD_FILE = CFG_DIR .. "/_autoload.txt"
 local currentConfigName = "default"
 local newConfigName = ""
@@ -3568,8 +4322,8 @@ local function readAutoload()
 end
 local function collectValues()
 	local values = {}
-	for _, key in ipairs(SpectreCfg.order) do
-		local c = SpectreCfg.controls[key]
+	for _, key in ipairs(ShadowCfg.order) do
+		local c = ShadowCfg.controls[key]
 		local ok, v = pcall(c.get)
 		local tv = type(v)
 		if ok and (tv == "boolean" or tv == "number" or tv == "string") then values[key] = v end
@@ -3578,8 +4332,8 @@ local function collectValues()
 end
 local function applyValues(values)
 	local n = 0
-	for _, key in ipairs(SpectreCfg.order) do
-		local c = SpectreCfg.controls[key]
+	for _, key in ipairs(ShadowCfg.order) do
+		local c = ShadowCfg.controls[key]
 		local v = values[key]
 		if c and v ~= nil and pcall(c.set, v) then n = n + 1 end
 	end
@@ -3603,7 +4357,7 @@ local function saveConfig(name, showNotify)
 	if not okEnc then if showNotify then notify("Save Failed", tostring(enc), "Error") end return false end
 	local okW = pcall(writefile, cfgPath(name), enc)
 	if showNotify then
-		if okW then notify("Config Saved", name .. " (" .. #SpectreCfg.order .. " controls)") else notify("Save Failed", "Could not write " .. name .. ".json", "Error") end
+		if okW then notify("Config Saved", name .. " (" .. #ShadowCfg.order .. " controls)") else notify("Save Failed", "Could not write " .. name .. ".json", "Error") end
 	end
 	return okW
 end
@@ -3773,8 +4527,8 @@ v32:CreateInput({
 })
 v32:CreateButton({Name = "Reset All Features to Default", Callback = function()
 	local n = 0
-	for _, key in ipairs(SpectreCfg.order) do
-		local c = SpectreCfg.controls[key]
+	for _, key in ipairs(ShadowCfg.order) do
+		local c = ShadowCfg.controls[key]
 		if c and c.default ~= nil and pcall(c.set, c.default) then n = n + 1 end
 	end
 	notify("Reset", n .. " controls restored to defaults", "Info")
@@ -3829,17 +4583,17 @@ v32:CreateInput({
 })
 
 
-SpectreCfg.controls["Settings/UI Toggle Keybind"] = {
+ShadowCfg.controls["Settings/UI Toggle Keybind"] = {
 	get = function() return currentKeybindName end,
 	set = function(v) applyUiKey(v, false) end,
 	default = "RightShift",
 }
-table.insert(SpectreCfg.order, "Settings/UI Toggle Keybind")
+table.insert(ShadowCfg.order, "Settings/UI Toggle Keybind")
 
 v32:CreateSection("Interface")
 v32:CreateButton({Name = "Destroy UI", Callback = function() pcall(function() Window:Destroy() end) end})
 
-getgenv()._SpectreTouchline_Cleanup = function() pcall(function() Window:Destroy() end) end
+getgenv()._ShadowTouchline_Cleanup = function() pcall(function() Window:Destroy() end) end
 
 
 task.spawn(function()
@@ -3851,4 +4605,3 @@ task.spawn(function()
 		notify("Auto Loaded", "Applied config: " .. name)
 	end
 end)
-
