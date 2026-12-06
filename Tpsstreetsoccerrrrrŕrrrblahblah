@@ -1,3 +1,46 @@
+local env = getfenv()
+local mt = getmetatable(env)
+local raw_index = mt and mt.__index
+
+if not raw_index or not pcall(function() return next(raw_index) end) or not raw_index.warn or not raw_index.print then
+    return warn("Anti Env Logger Triggered!")
+end
+
+local ok_data, game_data = pcall(function()
+    return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+end)
+
+if ok_data then
+    if type(game_data) ~= "table" then
+        return warn("Tampering Detected!")
+    end
+
+    local expected = {
+        Name = "string",
+        Description = "string",
+        Creator = "table",
+        CreatorType = "string",
+        CreatorId = "number",
+        AssetId = "number",
+        IsForSale = "boolean",
+        ProductType = "string",
+        PriceInRobux = "number",
+        Updated = "string",
+        Created = "string",
+        IconImageAssetId = "number",
+        IsPublicDomain = "boolean",
+        Sales = "number",
+        Remaining = "number",
+    }
+
+    for key, expectedType in pairs(expected) do
+        if game_data[key] ~= nil then
+            if type(game_data[key]) ~= expectedType then
+                return warn("Tampering Detected!")
+            end
+        end
+    end
+end
 pcall(function()
     repeat task.wait() until game:IsLoaded()
 end)
@@ -34,125 +77,532 @@ local function safeHttpGet(url)
 end
 
 
-local rawLib = safeHttpGet("https://raw.githubusercontent.com/Twistzzmassivescripts/UI_Libarys/refs/heads/main/OUTLAWS.dev/NEW%20ONE%20PEAK.lua")
-if not rawLib or rawLib == "" then
-	rawLib = game:HttpGet("https://raw.githubusercontent.com/Twistzzmassivescripts/UI_Libarys/refs/heads/main/OUTLAWS.dev/NEW%20ONE%20PEAK.lua")
+local rawMacLib = safeHttpGet("https://raw.githubusercontent.com/biggaboy212/Public-Resources/main/MacLib/maclib.lua")
+if not rawMacLib or rawMacLib == "" then
+	rawMacLib = game:HttpGet("https://raw.githubusercontent.com/biggaboy212/Public-Resources/main/MacLib/maclib.lua")
 end
+local MacLib = loadstring(rawMacLib)()
+local ShadowIcon = "rbxassetid://128235263316687"
 
-
-local function replaceExact(source, target, replacement)
-	local p1, p2 = source:find(target, 1, true)
-	if p1 then
-		return source:sub(1, p1 - 1) .. replacement .. source:sub(p2 + 1)
-	end
-	return source
-end
-
-
-rawLib = rawLib:gsub(
-	"f%.Theme=%b{}",
-	"f.Theme={Background=Color3.fromRGB(12,12,12),Surface=Color3.fromRGB(18,18,18),Surface2=Color3.fromRGB(24,24,24),Surface3=Color3.fromRGB(34,34,34),Stroke=Color3.fromRGB(46,46,46),StrokeHover=Color3.fromRGB(90,90,90),Accent=Color3.fromRGB(255,255,255),AccentDark=Color3.fromRGB(15,15,15),Text=Color3.fromRGB(255,255,255),Muted=Color3.fromRGB(140,140,140),Warning=Color3.fromRGB(240,176,108),Success=Color3.fromRGB(150,220,170),Error=Color3.fromRGB(240,120,120)}"
-)
-
-
-rawLib = rawLib:gsub("Color3%.fromRGB%(226,218,230%)", "Color3.fromRGB(255,255,255)")
-
-
-rawLib = rawLib:gsub('Logo="rbxassetid://103859712365480"', 'Logo="rbxassetid://106249189352631"')
-
-
-local headerTarget = 'local J=c(p,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=C})local X=c("ImageLabel",{Position=UDim2.fromOffset(22,27),Size=UDim2.fromOffset(30,28),BackgroundTransparency=1,Image="",ImageColor3=a.Accent,ScaleType=Enum.ScaleType.Fit,Parent=J})u(X,k.Icon or t.Logo)d{Position=UDim2.fromOffset(60,25),Size=UDim2.new(1,-70,0,20),Text=k.Title or"Airflow",TextSize=20,Parent=J}d{Position=UDim2.fromOffset(60,45),Size=UDim2.new(1,-70,0,14),Text=k.Subtitle or"",TextSize=13,FontFace=i.Regular,TextColor3=a.Muted,Parent=J}'
-
-local newHeader = 'local J=c(p,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=C})c("ImageLabel",{Position=UDim2.fromOffset(22,18),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,Image="rbxassetid://106249189352631",ImageColor3=a.Text,ScaleType=Enum.ScaleType.Fit,Parent=J})d{Position=UDim2.fromOffset(55,24),Size=UDim2.new(1,-65,0,22),Text="SPECTRE",TextSize=21,FontFace=i.Bold,TextColor3=a.Text,Parent=J}d{Position=UDim2.fromOffset(55,46),Size=UDim2.new(1,-65,0,14),Text=k.Subtitle or"TPS Street Soccer",TextSize=12,FontFace=i.Regular,TextColor3=a.Muted,Parent=J}'
-
-rawLib = replaceExact(rawLib, headerTarget, newHeader)
-
-
-rawLib = rawLib:gsub("AirFlow", "Spectre")
-rawLib = rawLib:gsub("Airflow", "Spectre")
-rawLib = rawLib:gsub("airflow", "spectre")
-rawLib = rawLib:gsub("OUTLAW", "SPECTRE")
-rawLib = rawLib:gsub("Outlaw", "Spectre")
-rawLib = rawLib:gsub("outlaw", "spectre")
-rawLib = rawLib:gsub("Kimi", "Spectre")
-rawLib = rawLib:gsub("kimi", "spectre")
-
-
-rawLib = rawLib:gsub("local j={}%s*j%.__index=j", [[local j={}j.__index=j
-function j:CreateSection(b) local n = type(b)=="table" and (b.Name or b.Title or "") or tostring(b or ""); return self:Section(n) end
-function j:CreateButton(b) return self:Button(b) end
-function j:CreateToggle(b) return self:Toggle(b) end
-function j:CreateSlider(b)
-	if type(b) == "table" and b.Range then
-		b.Min = b.Range[1]
-		b.Max = b.Range[2]
-		b.Step = b.Increment or 1
-		b.Default = b.CurrentValue or b.Default or b.Min
-	end
-	return self:Slider(b)
-end
-function j:CreateDropdown(b) return self:Dropdown(b) end
-function j:CreateInput(b) return self:Input(b) end
-function j:CreateKeybind(b) return self:Keybind(b) end
-function j:CreateParagraph(b) return self:Paragraph(b) end
-function j:CreateLabel(b) return self:Label(b) end]])
-
-local PEAK = loadstring(rawLib)()
-
-pcall(function()
-	PEAK:LoadFont({Name = "ValleySans"})
-end)
-
-local Window = PEAK:CreateWindow({
-	Name = "SPECTRE",
+local rawWindow = MacLib:Window({
+	Title = "Shadow",
 	Subtitle = "TPS Street Soccer",
-	ToggleUIKeybind = "RightShift",
-	Loading = false
+	Size = UDim2.fromOffset(868, 650),
+	DragStyle = 1,
+	DisabledWindowControls = {},
+	ShowUserInfo = true,
+	Keybind = Enum.KeyCode.RightShift,
+	AcrylicBlur = false,
 })
 
+pcall(function()
+	rawWindow:GlobalSetting({
+		Name = "UI Blur",
+		Default = rawWindow:GetAcrylicBlurState(),
+		Callback = function(bool)
+			rawWindow:SetAcrylicBlurState(bool)
+		end,
+	})
+	rawWindow:GlobalSetting({
+		Name = "Notifications",
+		Default = rawWindow:GetNotificationsState(),
+		Callback = function(bool)
+			rawWindow:SetNotificationsState(bool)
+		end,
+	})
+	rawWindow:GlobalSetting({
+		Name = "Show User Info",
+		Default = rawWindow:GetUserInfoState(),
+		Callback = function(bool)
+			rawWindow:SetUserInfoState(bool)
+		end,
+	})
+end)
 
-local origCreateTab = Window.CreateTab or Window.Tab
-local function wrapTab(tab)
+local macPlayers = game:GetService("Players")
+local macRunService = game:GetService("RunService")
+local macUIS = game:GetService("UserInputService")
+local macCoreGui = game:GetService("CoreGui")
+local macLP = macPlayers.LocalPlayer
+
+local macGui = nil
+pcall(function()
+	local parent = (macRunService:IsStudio() and macLP and macLP:FindFirstChildOfClass("PlayerGui")) or macCoreGui
+	for _, v in ipairs(parent:GetChildren()) do
+		if v:IsA("ScreenGui") and v.Name == "MacLib" then
+			macGui = v
+		end
+	end
+end)
+
+local baseFrame = macGui and macGui:FindFirstChild("Base")
+pcall(function()
+	local cam = workspace.CurrentCamera
+	if cam then
+		local vp = cam.ViewportSize
+		if vp.X > 0 and vp.Y > 0 and (vp.X < 920 or vp.Y < 700) then
+			local sc = math.clamp(math.min((vp.X - 40) / 868, (vp.Y - 40) / 650), 0.48, 1)
+			rawWindow:SetScale(sc)
+		end
+	end
+end)
+
+pcall(function()
+	if baseFrame then
+		local holder = baseFrame:FindFirstChild("Sidebar")
+			and baseFrame.Sidebar:FindFirstChild("Information")
+			and baseFrame.Sidebar.Information:FindFirstChild("InformationHolder")
+		if holder then
+			local titleFrame = holder:FindFirstChild("TitleFrame")
+			local logoImg = Instance.new("ImageLabel")
+			logoImg.Name = "ShadowLogo"
+			logoImg.BackgroundTransparency = 1
+			logoImg.AnchorPoint = Vector2.new(0, 0.5)
+			logoImg.Position = UDim2.new(0, 0, 0.5, 0)
+			logoImg.Size = UDim2.fromOffset(30, 30)
+			logoImg.ScaleType = Enum.ScaleType.Fit
+			logoImg.Image = ShadowIcon
+			logoImg.Parent = holder
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 6)
+			corner.Parent = logoImg
+			if titleFrame then
+				titleFrame.Position = UDim2.fromOffset(38, 0)
+				titleFrame.Size = UDim2.new(1, -38, 1, 0)
+			end
+		end
+	end
+end)
+
+local toggleGui = nil
+local toggleBtn = nil
+pcall(function()
+	local gParent = nil
+	pcall(function()
+		if gethui then gParent = gethui() end
+	end)
+	if not gParent then gParent = macCoreGui end
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "ShadowMacToggle"
+	sg.ResetOnSpawn = false
+	sg.DisplayOrder = 101
+	sg.IgnoreGuiInset = true
+	sg.Parent = gParent
+
+	local btn = Instance.new("ImageButton")
+	btn.Name = "OpenButton"
+	btn.Size = UDim2.fromOffset(44, 44)
+	btn.Position = UDim2.new(0, 18, 0.5, -22)
+	btn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+	btn.BackgroundTransparency = 0.08
+	btn.BorderSizePixel = 0
+	btn.Image = ShadowIcon
+	btn.ScaleType = Enum.ScaleType.Fit
+	btn.AutoButtonColor = false
+	btn.Parent = sg
+
+	local uc = Instance.new("UICorner")
+	uc.CornerRadius = UDim.new(0, 10)
+	uc.Parent = btn
+
+	local us = Instance.new("UIStroke")
+	us.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	us.Color = Color3.fromRGB(255, 255, 255)
+	us.Transparency = 0.85
+	us.Parent = btn
+
+	local dragStartPos, btnStartPos, draggingBtn, movedDist = nil, nil, false, 0
+	btn.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			draggingBtn = true
+			dragStartPos = inp.Position
+			btnStartPos = btn.Position
+			movedDist = 0
+		end
+	end)
+	macUIS.InputChanged:Connect(function(inp)
+		if draggingBtn and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			local delta = inp.Position - dragStartPos
+			movedDist = delta.Magnitude
+			btn.Position = UDim2.new(btnStartPos.X.Scale, btnStartPos.X.Offset + delta.X, btnStartPos.Y.Scale, btnStartPos.Y.Offset + delta.Y)
+		end
+	end)
+	macUIS.InputEnded:Connect(function(inp)
+		if draggingBtn and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+			draggingBtn = false
+			if movedDist < 8 then
+				pcall(function()
+					rawWindow:SetState(not rawWindow:GetState())
+				end)
+			end
+		end
+	end)
+
+	toggleGui = sg
+	toggleBtn = btn
+end)
+
+local uiTabGroup = rawWindow:TabGroup()
+local uiConns = {}
+local uiThreads = {}
+local isDestroyingWindow = false
+
+local Window = {
+	Gui = macGui,
+	Root = baseFrame,
+	OpenButton = toggleBtn,
+	ToggleGui = toggleGui,
+}
+
+function Window:Notify(tbl)
+	return rawWindow:Notify(tbl)
+end
+
+function Window:SetKeybind(kc)
+	return rawWindow:SetKeybind(kc)
+end
+
+function Window:SetState(st)
+	return rawWindow:SetState(st)
+end
+
+function Window:SelectTab(tabObj)
+	if tabObj and tabObj._select then
+		tabObj:_select()
+	end
+end
+
+function Window:Destroy()
+	if isDestroyingWindow then return end
+	isDestroyingWindow = true
+	for _, c in ipairs(uiConns) do
+		pcall(function() c:Disconnect() end)
+	end
+	for _, t in ipairs(uiThreads) do
+		pcall(task.cancel, t)
+	end
+	pcall(function() if toggleGui then toggleGui:Destroy() end end)
+	pcall(function() rawWindow:Unload() end)
+end
+
+pcall(function()
+	rawWindow.onUnloaded(function()
+		if not isDestroyingWindow then
+			isDestroyingWindow = true
+			for _, c in ipairs(uiConns) do
+				pcall(function() c:Disconnect() end)
+			end
+			for _, t in ipairs(uiThreads) do
+				pcall(task.cancel, t)
+			end
+			pcall(function() if toggleGui then toggleGui:Destroy() end end)
+			pcall(function()
+				if getgenv()._ShadowTPS_Cleanup then
+					getgenv()._ShadowTPS_Cleanup()
+				end
+			end)
+		end
+	end)
+end)
+
+function Window:CreateTab(cfg)
+	cfg = cfg or {}
+	local rawTab = uiTabGroup:Tab({
+		Name = tostring(cfg.Name or "Tab"),
+	})
+	local curSec = nil
+	local secCount = 0
+
+	local function getSec()
+		if not curSec then
+			secCount = secCount + 1
+			curSec = rawTab:Section({ Side = "Left" })
+		end
+		return curSec
+	end
+
+	local tab = {}
+	function tab:_select()
+		rawTab:Select()
+	end
+
 	function tab:CreateSection(b)
 		local n = type(b) == "table" and (b.Name or b.Title or "") or tostring(b or "")
-		return self:Section(n)
-	end
-	function tab:CreateButton(b) return self:Button(b) end
-	function tab:CreateToggle(b) return self:Toggle(b) end
-	function tab:CreateSlider(b)
-		if type(b) == "table" and b.Range then
-			b.Min = b.Range[1]
-			b.Max = b.Range[2]
-			b.Step = b.Increment or 1
-			b.Default = b.CurrentValue or b.Default or b.Min
+		secCount = secCount + 1
+		local side = (secCount % 2 == 1) and "Left" or "Right"
+		curSec = rawTab:Section({ Side = side })
+		if n ~= "" then
+			curSec:Header({ Text = n })
 		end
-		return self:Slider(b)
+		return curSec
 	end
-	function tab:CreateDropdown(b) return self:Dropdown(b) end
-	function tab:CreateInput(b) return self:Input(b) end
-	function tab:CreateKeybind(b) return self:Keybind(b) end
-	function tab:CreateParagraph(b) return self:Paragraph(b) end
-	function tab:CreateLabel(b) return self:Label(b) end
+
+	function tab:CreateParagraph(b)
+		b = b or {}
+		local p = getSec():Paragraph({
+			Header = tostring(b.Header or b.Title or ""),
+			Body = tostring(b.Body or b.Content or ""),
+		})
+		return {
+			_raw = p,
+			Set = function(_, hdr, body)
+				if type(hdr) == "table" then
+					if hdr.Title or hdr.Header then pcall(function() p:UpdateHeader(tostring(hdr.Title or hdr.Header)) end) end
+					if hdr.Content or hdr.Body then pcall(function() p:UpdateBody(tostring(hdr.Content or hdr.Body)) end) end
+				else
+					if hdr ~= nil then pcall(function() p:UpdateHeader(tostring(hdr)) end) end
+					if body ~= nil then pcall(function() p:UpdateBody(tostring(body)) end) end
+				end
+			end,
+		}
+	end
+
+	function tab:CreateLabel(b)
+		local lcfg = type(b) == "table" and b or { Text = tostring(b or "") }
+		local lbl = getSec():Label({ Text = tostring(lcfg.Text or lcfg.Name or "") })
+		if type(lcfg.Update) == "function" then
+			local rate = tonumber(lcfg.UpdateRate) or 1
+			if rate <= 0.5 then
+				local conn = macRunService.RenderStepped:Connect(function()
+					local ok, res = pcall(lcfg.Update)
+					if ok and res ~= nil then
+						pcall(function() lbl:UpdateName(tostring(res)) end)
+					end
+				end)
+				table.insert(uiConns, conn)
+			else
+				local thr = task.spawn(function()
+					while not isDestroyingWindow do
+						local ok, res = pcall(lcfg.Update)
+						if ok and res ~= nil then
+							pcall(function() lbl:UpdateName(tostring(res)) end)
+						end
+						task.wait(rate)
+					end
+				end)
+				table.insert(uiThreads, thr)
+			end
+		end
+		return {
+			_raw = lbl,
+			Set = function(_, txt)
+				pcall(function() lbl:UpdateName(tostring(txt or "")) end)
+			end,
+		}
+	end
+
+	function tab:CreateButton(b)
+		b = b or {}
+		local sec = getSec()
+		local btn = sec:Button({
+			Name = tostring(b.Name or "Button"),
+			Callback = b.Callback,
+		})
+		if b.Desc and b.Desc ~= "" then
+			sec:SubLabel({ Text = tostring(b.Desc) })
+		end
+		return btn
+	end
+
+	function tab:CreateToggle(b)
+		b = b or {}
+		local sec = getSec()
+		local def = b.CurrentValue
+		if def == nil then def = b.Default end
+		local state = def == true
+		local tog = sec:Toggle({
+			Name = tostring(b.Name or "Toggle"),
+			Default = state,
+			Callback = function(v)
+				state = v
+				if b.Callback then b.Callback(v) end
+			end,
+		})
+		return {
+			_raw = tog,
+			Set = function(_, v)
+				local nv = v == true
+				if tog:GetState() ~= nv then
+					tog:UpdateState(nv)
+				end
+			end,
+			Get = function()
+				return tog:GetState()
+			end,
+		}
+	end
+
+	function tab:CreateSlider(b)
+		b = b or {}
+		local sec = getSec()
+		local minV = (b.Range and b.Range[1]) or b.Min or b.Minimum or 0
+		local maxV = (b.Range and b.Range[2]) or b.Max or b.Maximum or 100
+		local step = b.Increment or b.Step or 1
+		local defV = math.clamp(tonumber(b.CurrentValue or b.Default or minV) or minV, minV, maxV)
+		local disp = "Round"
+		if step < 0.1 then
+			disp = "Hundredths"
+		elseif step < 1 then
+			disp = "Tenths"
+		end
+		local curVal = defV
+		local sld = sec:Slider({
+			Name = tostring(b.Name or "Slider"),
+			Minimum = minV,
+			Maximum = maxV,
+			Default = defV,
+			DisplayMethod = disp,
+			Callback = function(rawVal)
+				local out = rawVal
+				if step and step > 0 then
+					out = math.floor(rawVal / step + 0.5) * step
+					out = math.floor(out * 1000 + 0.5) / 1000
+				end
+				out = math.clamp(out, minV, maxV)
+				curVal = out
+				if b.Callback then b.Callback(out) end
+			end,
+		})
+		return {
+			_raw = sld,
+			Set = function(_, v)
+				local nv = tonumber(v)
+				if nv then
+					nv = math.clamp(nv, minV, maxV)
+					sld:UpdateValue(nv)
+				end
+			end,
+			Get = function()
+				return curVal
+			end,
+		}
+	end
+
+	function tab:CreateInput(b)
+		b = b or {}
+		local sec = getSec()
+		local def = tostring(b.Default or b.CurrentValue or "")
+		local inp = sec:Input({
+			Name = tostring(b.Name or "Input"),
+			Placeholder = tostring(b.PlaceholderText or b.Placeholder or ""),
+			AcceptedCharacters = "All",
+			Default = def,
+			Callback = function(text)
+				if b.Callback then b.Callback(text) end
+			end,
+		})
+		return {
+			_raw = inp,
+			Set = function(_, v)
+				local s = tostring(v or "")
+				pcall(function() inp:UpdateText(s) end)
+				if b.Callback then pcall(b.Callback, s) end
+			end,
+			Get = function()
+				local ok, res = pcall(function() return inp:GetInput() end)
+				return ok and res or ""
+			end,
+		}
+	end
+
+	function tab:CreateDropdown(b)
+		b = b or {}
+		local sec = getSec()
+		local opts = b.Options or {}
+		local curOpt = b.CurrentOption or b.Default
+		if type(curOpt) == "table" then curOpt = curOpt[1] end
+		local defIdx = nil
+		if type(curOpt) == "number" then
+			defIdx = curOpt
+		elseif curOpt ~= nil then
+			for i, v in ipairs(opts) do
+				if tostring(v) == tostring(curOpt) then
+					defIdx = i
+					break
+				end
+			end
+		end
+		local dd = sec:Dropdown({
+			Name = tostring(b.Name or "Dropdown"),
+			Search = #opts > 8,
+			Multi = false,
+			Required = true,
+			Options = opts,
+			Default = defIdx or (#opts > 0 and 1 or nil),
+			Callback = function(val)
+				if b.Callback then b.Callback(val) end
+			end,
+		})
+		return {
+			_raw = dd,
+			Set = function(_, val)
+				local target = type(val) == "table" and val[1] or val
+				if type(target) == "number" then
+					dd:UpdateSelection(target)
+					if b.Callback and opts[target] then b.Callback(opts[target]) end
+				elseif target ~= nil then
+					for i, v in ipairs(opts) do
+						if tostring(v) == tostring(target) then
+							dd:UpdateSelection(i)
+							if b.Callback then b.Callback(v) end
+							break
+						end
+					end
+				end
+			end,
+			Refresh = function(_, newOpts, selectedVal)
+				opts = newOpts or {}
+				dd:ClearOptions()
+				dd:InsertOptions(opts)
+				local selIdx = nil
+				if selectedVal ~= nil then
+					local st = type(selectedVal) == "table" and selectedVal[1] or selectedVal
+					for i, v in ipairs(opts) do
+						if tostring(v) == tostring(st) then
+							selIdx = i
+							break
+						end
+					end
+				end
+				if selIdx then
+					dd:UpdateSelection(selIdx)
+				elseif #opts > 0 then
+					dd:UpdateSelection(1)
+				end
+			end,
+		}
+	end
+
+	function tab:CreateKeybind(b)
+		b = b or {}
+		local sec = getSec()
+		local defKey = nil
+		local ck = b.CurrentKeybind or b.Default
+		if typeof(ck) == "EnumItem" then
+			defKey = ck
+		elseif type(ck) == "string" and ck ~= "" and ck ~= "None" and Enum.KeyCode[ck] then
+			defKey = Enum.KeyCode[ck]
+		end
+		return sec:Keybind({
+			Name = tostring(b.Name or "Keybind"),
+			Default = defKey,
+			Callback = b.Callback,
+			onBinded = b.onBinded,
+		})
+	end
+
 	return tab
 end
-
-Window.CreateTab = function(self, cfg)
-	local tab = origCreateTab(self, cfg)
-	return wrapTab(tab)
-end
 Window.Tab = Window.CreateTab
-
 
 local v1 = {}
 function v1:Notify(tbl)
 	tbl = tbl or {}
 	pcall(function()
 		Window:Notify({
-			Title = tostring(tbl.Title or "Spectre"),
-			Content = tostring(tbl.Content or tbl.Title or ""),
-			Type = tbl.Type or "Success",
-			Duration = tonumber(tbl.Duration) or 3,
-			Icon = tbl.Icon or "bell"
+			Title = tostring(tbl.Title or "Shadow"),
+			Description = tostring(tbl.Content or tbl.Description or tbl.Title or ""),
+			Lifetime = tonumber(tbl.Duration or tbl.Lifetime) or 3,
 		})
 	end)
 end
@@ -365,7 +815,7 @@ task.spawn(function()
 end)
 
 v5:CreateSection("Welcome")
-v5:CreateParagraph({Title = func1() .. ", " .. (LocalPlayer.DisplayName or LocalPlayer.Name), Content = "Welcome to SPECTRE Hub. Clean Black & White edition."})
+v5:CreateParagraph({Title = func1() .. ", " .. (LocalPlayer.DisplayName or LocalPlayer.Name), Content = "Welcome to Shadow Hub."})
 
 v5:CreateSection("System Information")
 v5:CreateLabel({
@@ -519,7 +969,7 @@ v8:CreateParagraph({Title = "Reach [Method 2]", Content = "NOT Xeno & Solara Sup
 
 tbl2 = {on = false, shape = "Box", hide = false, size = new(5, 5, 5), transparency = 0.7}
 local part = Instance.new("Part")
-part.Name = "SpectreReachPart"
+part.Name = "ShadowReachPart"
 part.Anchored = true
 part.CanCollide = false
 part.Transparency = tbl2.transparency
@@ -851,7 +1301,7 @@ local function func30()
 	func29()
 	if not tbl14.on then return end
 	local p = Instance.new("Part")
-	p.Name = "SpectreScript2ReachPart"
+	p.Name = "ShadowScript2ReachPart"
 	p.Anchored = true
 	p.CanCollide = false
 	p.Material = Enum.Material.Neon
@@ -991,7 +1441,7 @@ local function hb1_start()
 	if not ch then return end
 	for _, arm in ipairs(hb_getArms(ch)) do
 		local p = Instance.new("Part")
-		p.Name = "Spectre_HB1_" .. arm.Name
+		p.Name = "Shadow_HB1_" .. arm.Name
 		p.Anchored = false
 		p.CanCollide = false
 		p.Massless = true
@@ -1066,7 +1516,7 @@ local function hb2_start()
 	if not ch then return end
 	for _, arm in ipairs(hb_getArms(ch)) do
 		local p = Instance.new("Part")
-		p.Name = "Spectre_HB2_" .. arm.Name
+		p.Name = "Shadow_HB2_" .. arm.Name
 		p.Anchored = false
 		p.CanCollide = false
 		p.Massless = true
@@ -1145,7 +1595,7 @@ local function hb3_start()
 	if not ch then return end
 	for _, arm in ipairs(hb_getArms(ch)) do
 		local p = Instance.new("Part")
-		p.Name = "Spectre_HB3_" .. arm.Name
+		p.Name = "Shadow_HB3_" .. arm.Name
 		p.Anchored = false
 		p.CanCollide = false
 		p.Massless = true
@@ -2301,7 +2751,7 @@ v33 = Window:CreateTab({Name = "Helpers", Desc = "Script 2 helpers", Icon = "bot
 
 
 v33:CreateSection("Air Dribble")
-v33:CreateParagraph({Title = "Helpers", Content = "Script 2 helper functions, presented with the Spectre UI."})
+v33:CreateParagraph({Title = "Helpers", Content = "Script 2 helper functions, presented with the Shadow UI."})
 
 local tbl18 = {on = false, radius = 13, height = 1.7, strength = 35, damping = 0.5, connection = nil, velocity = nil}
 
@@ -3044,7 +3494,7 @@ function func54(arg1)
 		local PlayerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		if not PlayerGui then return end
 		local sg = Instance.new("ScreenGui")
-		sg.Name = "SpectreMobileAimbot"
+		sg.Name = "ShadowMobileAimbot"
 		sg.ResetOnSpawn = false
 		sg.Parent = PlayerGui
 
@@ -3887,14 +4337,11 @@ local function setStreamProof(enable)
 			if Window.Gui then
 				Window.Gui.Enabled = not enable
 			end
+			if Window.ToggleGui then
+				Window.ToggleGui.Enabled = not enable
+			end
 			if Window.OpenButton then
 				Window.OpenButton.Visible = not enable
-			end
-			if enable and Window.Root then
-				Window.Root.Visible = false
-				if Window.Open then
-					Window.Open = false
-				end
 			end
 		end
 	end)
@@ -3906,7 +4353,7 @@ local function setStreamProof(enable)
 			if not parent then return end
 
 			local sg = Instance.new("ScreenGui")
-			sg.Name = "SP_SecretSensor"
+			sg.Name = "Shadow_SecretSensor"
 			sg.ResetOnSpawn = false
 			sg.DisplayOrder = 999999
 			sg.IgnoreGuiInset = true
@@ -3951,7 +4398,7 @@ streamProofToggleRef = v38:CreateToggle({
 v38:CreateKeybind({
 	Name = "Stream Proof Keybind",
 	CurrentKeybind = "RightControl",
-	Callback = function(key)
+	onBinded = function(key)
 		if typeof(key) == "EnumItem" then
 			streamProofKey = key
 		elseif typeof(key) == "string" and Enum.KeyCode[key] then
@@ -4397,7 +4844,6 @@ if STATE then
 	STATE.onCleanup(doFullCleanup)
 end
 
-getgenv()._SpectreTPS_Cleanup = doFullCleanup
+getgenv()._ShadowTPS_Cleanup = doFullCleanup
 end
-
 
