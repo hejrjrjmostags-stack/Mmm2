@@ -100,13 +100,15 @@ pcall(function() VindUI:PreloadIcons({ "Lucide", "Material", "Phosphor", "SF" })
 pcall(function() VindUI:SetScaleRange(0.75, 1.35) end)
 
 local ShadowIcon = "rbxassetid://128235263316687"
+local FEEDBACK_WEBHOOK = "https://discord.com/api/webhooks/1579500403018563697/Jmv9h-LwdkUL-ZH14qR4k_bYEtVYGrcVgGxH7DwehwtdKEOOSbvswh2R9V_BLcUL79Ao"
+local openRouterKey = ""
 
 local rawWindow = VindUI:CreateWindow({
 	Title = "Shadow",
 	Subtitle = "TPS Street Soccer",
 	Icon = ShadowIcon,
 	Size = UDim2.fromOffset(640, 455),
-	MinSize = Vector2.new(500, 360),
+	MinSize = Vector2.new(460, 340),
 	Draggable = true,
 	Resizable = true,
 	UseBlur = true,
@@ -116,10 +118,13 @@ local rawWindow = VindUI:CreateWindow({
 
 local vindRunService = game:GetService("RunService")
 local vindUIS = game:GetService("UserInputService")
+local vindPlayers = game:GetService("Players")
+local vindLP = vindPlayers.LocalPlayer
 local uiConns = {}
 local uiThreads = {}
 local isDestroyingWindow = false
 local uiToggleKey = Enum.KeyCode.RightShift
+local currentMainTab = "Home"
 
 local vindRoot = rawWindow._gui and rawWindow._gui.Parent or VindUI._Root
 local mobBtn = vindRoot and vindRoot:FindFirstChild("MobileToggleButton")
@@ -134,6 +139,557 @@ table.insert(uiConns, vindUIS.InputBegan:Connect(function(input, gpe)
 		pcall(function() rawWindow:Toggle() end)
 	end
 end))
+
+local chatMessages = {}
+local chatSeq = 0
+local chatSelfEcho = {}
+local function pushServerChat(uid, text, fromSelf)
+	text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if text == "" then return nil end
+	if not fromSelf and uid == (vindLP and vindLP.UserId or 0) then
+		local t = chatSelfEcho[text]
+		if t and (os.clock() - t) < 4 then
+			chatSelfEcho[text] = nil
+			return nil
+		end
+	end
+	chatSeq = chatSeq + 1
+	local entry = {
+		Id = chatSeq,
+		UserId = uid or 0,
+		Text = text,
+		CreatedAt = os.time() * 1000,
+	}
+	table.insert(chatMessages, entry)
+	if #chatMessages > 60 then
+		table.remove(chatMessages, 1)
+	end
+	return entry
+end
+
+pcall(function()
+	local TextChatService = game:GetService("TextChatService")
+	if TextChatService and TextChatService.MessageReceived then
+		table.insert(uiConns, TextChatService.MessageReceived:Connect(function(msg)
+			local src = msg.TextSource
+			local uid = src and src.UserId or 0
+			pushServerChat(uid, msg.Text, false)
+		end))
+	else
+		local function hookPlr(p)
+			table.insert(uiConns, p.Chatted:Connect(function(m)
+				pushServerChat(p.UserId, m, false)
+			end))
+		end
+		for _, p in ipairs(vindPlayers:GetPlayers()) do hookPlr(p) end
+		table.insert(uiConns, vindPlayers.PlayerAdded:Connect(hookPlr))
+	end
+end)
+
+local LocalChatService = {
+	Identity = vindLP and tostring(vindLP.UserId) or "0",
+	PollChatMessages = function(_, sinceId)
+		local out = {}
+		sinceId = tonumber(sinceId) or 0
+		for _, m in ipairs(chatMessages) do
+			if m.Id > sinceId then
+				table.insert(out, m)
+			end
+		end
+		return out
+	end,
+	SendChatMessage = function(_, sendUserId, text)
+		local clean = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if clean == "" then return nil, "Empty message" end
+		chatSelfEcho[clean] = os.clock()
+		pcall(function()
+			local tcs = game:GetService("TextChatService")
+			local chans = tcs and tcs:FindFirstChild("TextChannels")
+			local gen = chans and chans:FindFirstChild("RBXGeneral")
+			if gen and gen.SendAsync then
+				gen:SendAsync(clean)
+				return
+			end
+			local rep = game:GetService("ReplicatedStorage")
+			local dcs = rep and rep:FindFirstChild("DefaultChatSystemChatEvents")
+			local say = dcs and dcs:FindFirstChild("SayMessageRequest")
+			if say and say.FireServer then
+				say:FireServer(clean, "All")
+			end
+		end)
+		return pushServerChat(sendUserId, clean, true), nil
+	end,
+	ReportChatMessage = function()
+		return true
+	end,
+}
+
+local Assistant = nil
+local function rebuildAssistant()
+	if openRouterKey == "" then
+		Assistant = nil
+		return
+	end
+	pcall(function()
+		Assistant = VindUI:CreateAIAssistant({
+			Providers = {{
+				Name = "OpenRouter",
+				Endpoint = "https://openrouter.ai/api/v1/chat/completions",
+				ApiKey = openRouterKey,
+				Model = "openrouter/free",
+			}},
+			Window = rawWindow,
+			Persist = "shadow-assistant",
+		})
+	end)
+end
+
+local function handleLocalAssistant(panel, text)
+	local low = tostring(text or ""):lower()
+	if low:find("reach") or low:find("ريتش") then
+		pcall(function() rawWindow:SelectTab(low:find("arm") and "Arm Reach" or (low:find("leg") and "Leg Reach" or (low:find("head") and "Head Reach & Moss" or "Reach"))) end)
+		pcall(function() rawWindow:SelectTab("Ball Reach") end)
+		panel:AddMessage("assistant", "Safe Legit Reach tip: keep distance around 5-8 studs. Avoid huge numbers or touch spam on public servers to stay safe.")
+	elseif low:find("ping") or low:find("بنج") or low:find("spoofer") then
+		pcall(function() rawWindow:SelectTab("Player") end)
+		pcall(function() rawWindow:SelectTab("Misc") end)
+		panel:AddMessage("assistant", "Ping Spoofer supports the topbar Ping badge, realistic jitter, and Shift+F3 stats overlay. Enable it and pick your target ms.")
+	elseif low:find("aim") or low:find("ايم") then
+		pcall(function() rawWindow:SelectTab("Player") end)
+		panel:AddMessage("assistant", "Aimbot supports Holding, Toggling, and Mobile GUI button modes inside the Player tab.")
+	elseif low:find("moss") or low:find("موس") or low:find("react") or low:find("رياكت") then
+		pcall(function() rawWindow:SelectTab("React") end)
+		panel:AddMessage("assistant", "Use React / Moss presets (15% to 100%) or custom ground/jump values for balanced control.")
+	elseif low:find("fps") or low:find("فبس") or low:find("lag") or low:find("لاج") then
+		pcall(function() rawWindow:SelectTab("Flag Func") end)
+		pcall(function() rawWindow:SelectTab("FastFlags") end)
+		panel:AddMessage("assistant", "Open Flag Func / FastFlags to strip shadows, textures, particles, or hit Ultimate FPS Boost.")
+	elseif low:find("theme") or low:find("ثيم") or low:find("font") or low:find("خط") or low:find("size") or low:find("حجم") or low:find("setting") or low:find("اعداد") then
+		pcall(function() rawWindow:SelectTab("UI Settings") end)
+		panel:AddMessage("assistant", "Switched to UI Settings! You can resize the window, adjust UI scale, change fonts, and switch themes live.")
+	else
+		panel:AddMessage("assistant", "Shadow AI ready. Ask about: reach, ping, aimbot, react, moss, fps, or themes — or add an OpenRouter API key in UI Settings for full AI chat.")
+	end
+end
+
+local ChatDockButton, GlobalChatDockButton
+local ChatPanel = rawWindow:AddChatPanel({
+	Title = "Shadow AI",
+	Icon = "bot",
+	Placeholder = "Ask about reach, ping, themes... or paste OpenRouter key in UI Settings",
+	OnToggle = function(open)
+		if ChatDockButton then ChatDockButton:SetActive(open) end
+	end,
+	OnClear = function()
+		if Assistant then Assistant:Reset() end
+	end,
+	OnSend = function(panel, text)
+		if openRouterKey ~= "" and Assistant then
+			Assistant:Ask(panel, text)
+		else
+			handleLocalAssistant(panel, text)
+		end
+	end,
+	OnStop = function()
+		if Assistant then Assistant:Stop() end
+	end,
+	OnRegenerate = function(panel, text)
+		if openRouterKey ~= "" and Assistant then
+			Assistant:Ask(panel, text)
+		else
+			handleLocalAssistant(panel, text)
+		end
+	end,
+})
+
+local GlobalChatPanel = rawWindow:AddGlobalChatPanel({
+	Name = "Server Chat",
+	Service = LocalChatService,
+	Icon = "messages-square",
+	AnonymousByDefault = false,
+	PollInterval = 1.0,
+	OnToggle = function(open)
+		if GlobalChatDockButton then GlobalChatDockButton:SetActive(open) end
+	end,
+})
+
+rawWindow:AddSpotifyPanel({
+	Title = "Music Player",
+	Icon = "Lucide:music-2",
+	BridgeUrl = "",
+	ConnectUrl = "",
+	EmbedMode = true,
+	AutoConnect = false,
+})
+
+ChatDockButton = rawWindow:AddDockButton({
+	Icon = "Lucide:bot",
+	Callback = function() ChatPanel:Toggle() end,
+})
+GlobalChatDockButton = rawWindow:AddDockButton({
+	Icon = "Lucide:messages-square",
+	Callback = function() GlobalChatPanel:Toggle() end,
+})
+
+local uiSettingsTab = rawWindow:AddTab({
+	Name = "UI Settings",
+	Icon = "Lucide:sliders-horizontal",
+	Hidden = true,
+})
+
+pcall(function()
+	local winGui = rawWindow._gui
+	local topbar = winGui and winGui:FindFirstChild("TopBar")
+	local controls = topbar and topbar:FindFirstChild("WindowControls")
+	if controls then
+		controls.Size = UDim2.fromOffset(152, 26)
+		local titleLbl = topbar:FindFirstChild("Title")
+		local subLbl = topbar:FindFirstChild("Subtitle")
+		if titleLbl then
+			titleLbl.Size = UDim2.new(1, -titleLbl.Position.X.Offset - 176, 0, 20)
+		end
+		if subLbl then
+			subLbl.Size = UDim2.new(1, -subLbl.Position.X.Offset - 176, 0, 14)
+		end
+
+		local sBtn = Instance.new("TextButton")
+		sBtn.Name = "UISettingsButton"
+		sBtn.Text = ""
+		sBtn.AutoButtonColor = false
+		sBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+		sBtn.BackgroundTransparency = 1
+		sBtn.BorderSizePixel = 0
+		sBtn.Size = UDim2.fromOffset(26, 26)
+		sBtn.LayoutOrder = 0
+		sBtn.ZIndex = 4
+		sBtn.Parent = controls
+
+		local sc = Instance.new("UICorner")
+		sc.CornerRadius = UDim.new(0, 8)
+		sc.Parent = sBtn
+
+		local sIcon = Instance.new("ImageLabel")
+		sIcon.BackgroundTransparency = 1
+		sIcon.Image = VindUI:GetIcon("sliders-horizontal", "Lucide") or VindUI:GetIcon("settings", "Lucide") or ""
+		sIcon.ImageColor3 = VindUI.Theme.TextDim
+		sIcon.Size = UDim2.fromOffset(14, 14)
+		sIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		sIcon.Position = UDim2.fromScale(0.5, 0.5)
+		sIcon.ZIndex = 5
+		sIcon.Parent = sBtn
+		if sIcon.Image == "" then
+			task.spawn(function()
+				for _ = 1, 24 do
+					local ico = VindUI:GetIcon("sliders-horizontal", "Lucide") or VindUI:GetIcon("settings", "Lucide")
+					if ico and ico ~= "" and sIcon.Parent then
+						sIcon.Image = ico
+						break
+					end
+					task.wait(0.25)
+				end
+			end)
+		end
+
+		local ts = game:GetService("TweenService")
+		table.insert(uiConns, sBtn.MouseEnter:Connect(function()
+			ts:Create(sBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0.9 }):Play()
+			ts:Create(sIcon, TweenInfo.new(0.12), { ImageColor3 = VindUI.Theme.Text }):Play()
+		end))
+		table.insert(uiConns, sBtn.MouseLeave:Connect(function()
+			ts:Create(sBtn, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
+			ts:Create(sIcon, TweenInfo.new(0.12), { ImageColor3 = VindUI.Theme.TextDim }):Play()
+		end))
+		table.insert(uiConns, sBtn.MouseButton1Click:Connect(function()
+			if rawWindow._currentTab == uiSettingsTab then
+				rawWindow:SelectTab(currentMainTab or "Home")
+			else
+				rawWindow:SelectTab("UI Settings")
+			end
+		end))
+	end
+end)
+
+local origFontSemi = VindUI.Theme.Font
+local origFontReg = VindUI.Theme.FontRegular
+local curFontChoice = "Figtree (Default)"
+local curBgAlpha = 0.15
+
+local FONT_PRESETS = {
+	["Figtree (Default)"] = { origFontSemi, origFontReg },
+	["Gotham"] = { Font.fromEnum(Enum.Font.GothamBold), Font.fromEnum(Enum.Font.Gotham) },
+	["Montserrat"] = { Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal), Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal) },
+	["Nunito"] = { Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal), Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal) },
+	["Roboto"] = { Font.new("rbxasset://fonts/families/Roboto.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal), Font.new("rbxasset://fonts/families/Roboto.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal) },
+	["FredokaOne"] = { Font.fromEnum(Enum.Font.FredokaOne), Font.fromEnum(Enum.Font.FredokaOne) },
+	["Ubuntu"] = { Font.fromEnum(Enum.Font.Ubuntu), Font.fromEnum(Enum.Font.Ubuntu) },
+	["Code"] = { Font.fromEnum(Enum.Font.Code), Font.fromEnum(Enum.Font.Code) },
+}
+
+local function applyFontChoice(name)
+	local pair = FONT_PRESETS[name] or FONT_PRESETS["Figtree (Default)"]
+	curFontChoice = name
+	local semiF, regF = pair[1], pair[2]
+	VindUI.Theme.Font = semiF
+	VindUI.Theme.FontRegular = regF
+	pcall(function()
+		if vindRoot then
+			for _, d in ipairs(vindRoot:GetDescendants()) do
+				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+					if d.FontFace == origFontSemi or d.TextSize >= 14 then
+						d.FontFace = semiF
+					else
+						d.FontFace = regF
+					end
+				end
+			end
+		end
+	end)
+end
+
+local THEME_PRESETS = {
+	["Shadow Dark"] = { Bg = Color3.fromRGB(16, 16, 16), Surface = Color3.fromRGB(24, 24, 24), Text = Color3.fromRGB(240, 240, 240), Dim = Color3.fromRGB(150, 150, 155), Accent = Color3.fromRGB(255, 255, 255) },
+	["Midnight Blue"] = { Bg = Color3.fromRGB(13, 18, 30), Surface = Color3.fromRGB(20, 28, 45), Text = Color3.fromRGB(235, 242, 255), Dim = Color3.fromRGB(145, 165, 200), Accent = Color3.fromRGB(95, 160, 255) },
+	["Crimson Red"] = { Bg = Color3.fromRGB(24, 13, 16), Surface = Color3.fromRGB(36, 18, 22), Text = Color3.fromRGB(255, 238, 240), Dim = Color3.fromRGB(195, 145, 155), Accent = Color3.fromRGB(255, 80, 95) },
+	["Emerald Mint"] = { Bg = Color3.fromRGB(12, 22, 18), Surface = Color3.fromRGB(18, 34, 27), Text = Color3.fromRGB(235, 255, 244), Dim = Color3.fromRGB(140, 195, 165), Accent = Color3.fromRGB(70, 225, 150) },
+	["Royal Purple"] = { Bg = Color3.fromRGB(20, 14, 28), Surface = Color3.fromRGB(30, 21, 44), Text = Color3.fromRGB(245, 238, 255), Dim = Color3.fromRGB(175, 155, 205), Accent = Color3.fromRGB(170, 120, 255) },
+	["Sunset Amber"] = { Bg = Color3.fromRGB(24, 18, 12), Surface = Color3.fromRGB(36, 27, 18), Text = Color3.fromRGB(255, 245, 232), Dim = Color3.fromRGB(200, 170, 135), Accent = Color3.fromRGB(255, 175, 60) },
+	["Clean Light"] = { Bg = Color3.fromRGB(236, 238, 244), Surface = Color3.fromRGB(224, 227, 235), Text = Color3.fromRGB(24, 26, 32), Dim = Color3.fromRGB(95, 100, 112), Accent = Color3.fromRGB(45, 105, 245) },
+}
+
+local roleCache = setmetatable({}, { __mode = "k" })
+local function tagThemeRoles(container)
+	if not container then return end
+	local function scan(d)
+		if roleCache[d] then return end
+		if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+			if d.TextColor3 == Color3.fromRGB(240, 240, 240) then
+				roleCache[d] = "text"
+			elseif d.TextColor3 == Color3.fromRGB(150, 150, 155) then
+				roleCache[d] = "dim"
+			end
+		elseif d:IsA("ImageLabel") then
+			if d.ImageColor3 == Color3.fromRGB(240, 240, 240) then
+				roleCache[d] = "icon_text"
+			elseif d.ImageColor3 == Color3.fromRGB(150, 150, 155) then
+				roleCache[d] = "icon_dim"
+			end
+		end
+	end
+	for _, d in ipairs(container:GetDescendants()) do scan(d) end
+end
+
+local function applyTheme(t)
+	if not t then return end
+	tagThemeRoles(rawWindow._gui)
+	VindUI.Theme.Background = t.Bg
+	VindUI.Theme.Surface = t.Surface
+	VindUI.Theme.Text = t.Text
+	VindUI.Theme.TextDim = t.Dim
+	VindUI.Theme.Accent = t.Accent
+	pcall(function()
+		local wg = rawWindow._gui
+		if wg then
+			wg.BackgroundColor3 = t.Bg
+			wg.BackgroundTransparency = curBgAlpha
+			local st = wg:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Color = t.Accent
+				st.Transparency = 0.85
+			end
+			for obj, role in pairs(roleCache) do
+				if obj and obj.Parent then
+					if role == "text" then obj.TextColor3 = t.Text
+					elseif role == "dim" then obj.TextColor3 = t.Dim
+					elseif role == "icon_text" then obj.ImageColor3 = t.Text
+					elseif role == "icon_dim" then obj.ImageColor3 = t.Dim
+					end
+				end
+			end
+		end
+	end)
+end
+
+if vindRoot then
+	table.insert(uiConns, vindRoot.DescendantAdded:Connect(function(d)
+		if curFontChoice ~= "Figtree (Default)" and (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) then
+			local pair = FONT_PRESETS[curFontChoice]
+			if pair then
+				d.FontFace = (d.TextSize >= 14) and pair[1] or pair[2]
+			end
+		end
+	end))
+end
+
+uiSettingsTab:AddSection("Size & Scale", "Lucide:maximize-2")
+local initW = rawWindow._gui and rawWindow._gui.Size.X.Offset or 640
+local initH = rawWindow._gui and rawWindow._gui.Size.Y.Offset or 455
+local widthSlider, heightSlider
+
+uiSettingsTab:AddSlider({
+	Text = "UI Scale",
+	Description = "Zoom entire interface up or down",
+	Icon = "Lucide:zoom-in",
+	Min = 0.55,
+	Max = 1.50,
+	Default = 1.0,
+	Increment = 0.05,
+	Callback = function(v)
+		pcall(function() VindUI:SetScaleRange(v, v) end)
+	end,
+})
+
+widthSlider = uiSettingsTab:AddSlider({
+	Text = "Window Width",
+	Icon = "Lucide:move-horizontal",
+	Min = 460,
+	Max = 920,
+	Default = math.clamp(initW, 460, 920),
+	Increment = 10,
+	Callback = function(v)
+		pcall(function()
+			if rawWindow._gui and not rawWindow._fullscreen then
+				local h = rawWindow._gui.Size.Y.Offset
+				local ns = UDim2.fromOffset(v, h)
+				rawWindow._gui.Size = ns
+				rawWindow._normalSize = ns
+			end
+		end)
+	end,
+})
+
+heightSlider = uiSettingsTab:AddSlider({
+	Text = "Window Height",
+	Icon = "Lucide:move-vertical",
+	Min = 340,
+	Max = 660,
+	Default = math.clamp(initH, 340, 660),
+	Increment = 10,
+	Callback = function(v)
+		pcall(function()
+			if rawWindow._gui and not rawWindow._fullscreen then
+				local w = rawWindow._gui.Size.X.Offset
+				local ns = UDim2.fromOffset(w, v)
+				rawWindow._gui.Size = ns
+				rawWindow._normalSize = ns
+			end
+		end)
+	end,
+})
+
+uiSettingsTab:AddDropdown({
+	Text = "Size Preset",
+	Icon = "Lucide:app-window",
+	Options = { "Compact (520x380)", "Default (640x455)", "Large (780x540)", "Wide (860x580)" },
+	Default = "Default (640x455)",
+	Callback = function(val)
+		local map = {
+			["Compact (520x380)"] = {520, 380},
+			["Default (640x455)"] = {640, 455},
+			["Large (780x540)"] = {780, 540},
+			["Wide (860x580)"] = {860, 580},
+		}
+		local sz = map[val]
+		if sz and rawWindow._gui then
+			local ns = UDim2.fromOffset(sz[1], sz[2])
+			rawWindow._gui.Size = ns
+			rawWindow._normalSize = ns
+			pcall(function() widthSlider:Set(sz[1], true) end)
+			pcall(function() heightSlider:Set(sz[2], true) end)
+		end
+	end,
+})
+
+uiSettingsTab:AddButton({
+	Text = "Toggle Fullscreen",
+	Icon = "Lucide:maximize",
+	Callback = function() rawWindow:ToggleFullscreen() end,
+})
+
+uiSettingsTab:AddDivider()
+uiSettingsTab:AddSection("Fonts & Themes", "Lucide:palette")
+
+uiSettingsTab:AddDropdown({
+	Text = "Font Style",
+	Icon = "Lucide:type",
+	Options = { "Figtree (Default)", "Gotham", "Montserrat", "Nunito", "Roboto", "FredokaOne", "Ubuntu", "Code" },
+	Default = "Figtree (Default)",
+	Callback = function(val)
+		applyFontChoice(val)
+	end,
+})
+
+local curThemeTable = THEME_PRESETS["Shadow Dark"]
+uiSettingsTab:AddDropdown({
+	Text = "Theme Preset",
+	Icon = "Lucide:palette",
+	Options = { "Shadow Dark", "Midnight Blue", "Crimson Red", "Emerald Mint", "Royal Purple", "Sunset Amber", "Clean Light" },
+	Default = "Shadow Dark",
+	Callback = function(val)
+		local t = THEME_PRESETS[val]
+		if t then
+			curThemeTable = { Bg = t.Bg, Surface = t.Surface, Text = t.Text, Dim = t.Dim, Accent = t.Accent }
+			applyTheme(curThemeTable)
+		end
+	end,
+})
+
+uiSettingsTab:AddColorPicker({
+	Text = "Custom Background",
+	Icon = "Phosphor:drop",
+	Default = Color3.fromRGB(16, 16, 16),
+	Callback = function(col)
+		curThemeTable.Bg = col
+		applyTheme(curThemeTable)
+	end,
+})
+
+uiSettingsTab:AddColorPicker({
+	Text = "Custom Accent",
+	Icon = "Phosphor:palette",
+	Default = Color3.fromRGB(255, 255, 255),
+	Callback = function(col)
+		curThemeTable.Accent = col
+		applyTheme(curThemeTable)
+	end,
+})
+
+uiSettingsTab:AddSlider({
+	Text = "Background Transparency",
+	Icon = "Lucide:eye",
+	Min = 0.05,
+	Max = 0.50,
+	Default = 0.15,
+	Increment = 0.05,
+	Callback = function(v)
+		curBgAlpha = v
+		if rawWindow._gui then
+			rawWindow._gui.BackgroundTransparency = v
+		end
+	end,
+})
+
+uiSettingsTab:AddToggle({
+	Text = "Acrylic Blur",
+	Icon = "Lucide:sparkles",
+	Default = true,
+	Callback = function(v)
+		pcall(function() VindUI:SetBlurEnabled(v) end)
+	end,
+})
+
+uiSettingsTab:AddDivider()
+uiSettingsTab:AddSection("AI Assistant", "Lucide:bot")
+uiSettingsTab:AddTextbox({
+	Text = "OpenRouter API Key (Optional)",
+	Description = "Leave empty to use built-in Shadow Assistant",
+	Icon = "Lucide:key-round",
+	Placeholder = "sk-or-...",
+	Default = "",
+	Callback = function(txt)
+		openRouterKey = tostring(txt or ""):gsub("%s+", "")
+		rebuildAssistant()
+	end,
+})
 
 local Window = {
 	Gui = vindRoot,
@@ -218,9 +774,14 @@ pcall(function()
 	end
 end)
 
+local TAB_LINE_BEFORE = {["Reach"] = true, ["Flag Func"] = true, ["Miscellaneous"] = true}
+
 function Window:CreateTab(cfg)
 	cfg = cfg or {}
 	local tName = tostring(cfg.Name or "Tab")
+	if TAB_LINE_BEFORE[tName] then
+		pcall(function() rawWindow:AddTabLine() end)
+	end
 	local tIcon = cfg.Icon and (tostring(cfg.Icon):find(":") and tostring(cfg.Icon) or ("Lucide:" .. tostring(cfg.Icon))) or nil
 	local rawTab = rawWindow:AddTab({
 		Name = tName,
@@ -230,6 +791,7 @@ function Window:CreateTab(cfg)
 
 	local tab = {}
 	function tab:_select()
+		currentMainTab = tName
 		pcall(function() rawWindow:SelectTab(tName) end)
 	end
 
@@ -435,6 +997,8 @@ function Window:CreateTab(cfg)
 			MaxStars = tonumber(b.MaxStars) or 5,
 			Default = tonumber(b.Default) or 0,
 			ClearOnSubmit = b.ClearOnSubmit ~= false,
+			WebhookUrl = b.WebhookUrl,
+			WebhookOptions = b.WebhookOptions,
 			Callback = b.Callback,
 		})
 	end
@@ -470,7 +1034,6 @@ local v1 = {}
 function v1:Notify(tbl)
 	Window:Notify(tbl)
 end
-
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -684,13 +1247,11 @@ v5:CreateRating({
 	Title = "Rate Shadow Hub",
 	Placeholder = "Write optional feedback...",
 	MaxStars = 5,
-	Callback = function(stars, comment)
-		local msg = "You rated Shadow " .. tostring(stars) .. "/5 stars!"
-		if comment and comment ~= "" then
-			msg = msg .. " (" .. comment .. ")"
-		end
-		v1:Notify({Title = "Thank You!", Content = msg, Type = "Success", Duration = 3})
-	end,
+	WebhookUrl = FEEDBACK_WEBHOOK,
+	WebhookOptions = {
+		Title = "Shadow Hub Feedback — TPS Street Soccer",
+		Color = 0xFFC440,
+	},
 })
 
 v5:CreateSection("System Information")
