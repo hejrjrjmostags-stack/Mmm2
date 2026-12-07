@@ -81,307 +81,96 @@ local function safeHttpGet(url)
 end
 
 
-local rawMacLib = safeHttpGet("https://raw.githubusercontent.com/biggaboy212/Public-Resources/main/MacLib/maclib.lua")
-if not rawMacLib or rawMacLib == "" then
-	rawMacLib = game:HttpGet("https://raw.githubusercontent.com/biggaboy212/Public-Resources/main/MacLib/maclib.lua")
+local rawVindUI = safeHttpGet("https://raw.githubusercontent.com/Skinny-yz/VVind-UI/refs/heads/main/src.lua")
+if not rawVindUI or rawVindUI == "" then
+	rawVindUI = game:HttpGet("https://raw.githubusercontent.com/Skinny-yz/VVind-UI/refs/heads/main/src.lua")
 end
-local MacLib = loadstring(rawMacLib)()
+local VindUI = loadstring(rawVindUI)()
+pcall(function() VindUI:PreloadIcons({ "Lucide", "Material", "Phosphor", "SF" }) end)
+pcall(function() VindUI:SetScaleRange(0.75, 1.35) end)
+
 local ShadowIcon = "rbxassetid://128235263316687"
 
-local rawWindow = MacLib:Window({
+local rawWindow = VindUI:CreateWindow({
 	Title = "Shadow",
 	Subtitle = "Touchline",
-	Size = UDim2.fromOffset(868, 650),
-	DragStyle = 1,
-	DisabledWindowControls = {},
-	ShowUserInfo = true,
-	Keybind = Enum.KeyCode.RightShift,
-	AcrylicBlur = false,
+	Icon = ShadowIcon,
+	Size = UDim2.fromOffset(640, 455),
+	MinSize = Vector2.new(500, 360),
+	Draggable = true,
+	Resizable = true,
+	UseBlur = true,
+	DefaultTab = "Home",
+	ToggleKeybind = false,
 })
 
-pcall(function()
-	rawWindow:GlobalSetting({
-		Name = "UI Blur",
-		Default = rawWindow:GetAcrylicBlurState(),
-		Callback = function(bool)
-			rawWindow:SetAcrylicBlurState(bool)
-		end,
-	})
-	rawWindow:GlobalSetting({
-		Name = "Notifications",
-		Default = rawWindow:GetNotificationsState(),
-		Callback = function(bool)
-			rawWindow:SetNotificationsState(bool)
-		end,
-	})
-	rawWindow:GlobalSetting({
-		Name = "Show User Info",
-		Default = rawWindow:GetUserInfoState(),
-		Callback = function(bool)
-			rawWindow:SetUserInfoState(bool)
-		end,
-	})
-end)
-
-local macPlayers = game:GetService("Players")
-local macRunService = game:GetService("RunService")
-local macUIS = game:GetService("UserInputService")
-local macCoreGui = game:GetService("CoreGui")
-local macLP = macPlayers.LocalPlayer
-
-local macGui = nil
-pcall(function()
-	local parent = (macRunService:IsStudio() and macLP and macLP:FindFirstChildOfClass("PlayerGui")) or macCoreGui
-	for _, v in ipairs(parent:GetChildren()) do
-		if v:IsA("ScreenGui") and v.Name == "MacLib" then
-			macGui = v
-		end
-	end
-end)
-
+local vindRunService = game:GetService("RunService")
+local vindUIS = game:GetService("UserInputService")
 local uiConns = {}
 local uiThreads = {}
-local baseFrame = macGui and macGui:FindFirstChild("Base")
-pcall(function()
-	local cam = workspace.CurrentCamera
-	if cam then
-		local vp = cam.ViewportSize
-		if vp.X > 0 and vp.Y > 0 and (vp.X < 920 or vp.Y < 700) then
-			local sc = math.clamp(math.min((vp.X - 40) / 868, (vp.Y - 40) / 650), 0.48, 1)
-			rawWindow:SetScale(sc)
-		end
-	end
-end)
-
-pcall(function()
-	if baseFrame then
-		local holder = baseFrame:FindFirstChild("Sidebar")
-			and baseFrame.Sidebar:FindFirstChild("Information")
-			and baseFrame.Sidebar.Information:FindFirstChild("InformationHolder")
-		if holder then
-			local titleFrame = holder:FindFirstChild("TitleFrame")
-			local logoImg = Instance.new("ImageLabel")
-			logoImg.Name = "ShadowLogo"
-			logoImg.BackgroundTransparency = 1
-			logoImg.AnchorPoint = Vector2.new(0, 0.5)
-			logoImg.Position = UDim2.new(0, 0, 0.5, 0)
-			logoImg.Size = UDim2.fromOffset(30, 30)
-			logoImg.ScaleType = Enum.ScaleType.Fit
-			logoImg.Image = ShadowIcon
-			logoImg.Parent = holder
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, 6)
-			corner.Parent = logoImg
-			if titleFrame then
-				titleFrame.Position = UDim2.fromOffset(38, 0)
-				titleFrame.Size = UDim2.new(1, -38, 1, 0)
-			end
-		end
-	end
-end)
-
-pcall(function()
-	if baseFrame then
-		local resBtn = Instance.new("TextButton")
-		resBtn.Name = "ResizeHandle"
-		resBtn.Text = ""
-		resBtn.AutoButtonColor = false
-		resBtn.BackgroundTransparency = 1
-		resBtn.AnchorPoint = Vector2.new(1, 1)
-		resBtn.Position = UDim2.new(1, 4, 1, 4)
-		resBtn.Size = UDim2.fromOffset(38, 38)
-		resBtn.ZIndex = 100
-		resBtn.Active = true
-		resBtn.Parent = baseFrame
-
-		local grip = Instance.new("Frame")
-		grip.Size = UDim2.fromOffset(22, 22)
-		grip.AnchorPoint = Vector2.new(1, 1)
-		grip.Position = UDim2.new(1, -4, 1, -4)
-		grip.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-		grip.BackgroundTransparency = 0.2
-		grip.BorderSizePixel = 0
-		grip.ZIndex = 101
-		grip.Parent = resBtn
-
-		local gc = Instance.new("UICorner")
-		gc.CornerRadius = UDim.new(0, 6)
-		gc.Parent = grip
-
-		local gs = Instance.new("UIStroke")
-		gs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		gs.Color = Color3.fromRGB(255, 255, 255)
-		gs.Transparency = 0.7
-		gs.Parent = grip
-
-		local bar1 = Instance.new("Frame")
-		bar1.Size = UDim2.fromOffset(11, 2)
-		bar1.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar1.Position = UDim2.new(0.5, -1, 0.5, -1)
-		bar1.Rotation = -45
-		bar1.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-		bar1.BorderSizePixel = 0
-		bar1.ZIndex = 102
-		bar1.Parent = grip
-
-		local bar2 = Instance.new("Frame")
-		bar2.Size = UDim2.fromOffset(6, 2)
-		bar2.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar2.Position = UDim2.new(0.5, 3, 0.5, 3)
-		bar2.Rotation = -45
-		bar2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-		bar2.BorderSizePixel = 0
-		bar2.ZIndex = 102
-		bar2.Parent = grip
-
-		local resizing, rInput, rStartDist, rStartScale, rCenter = false, nil, 1, 1, Vector2.new(0, 0)
-		resBtn.InputBegan:Connect(function(inp)
-			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-				resizing = true
-				rInput = inp
-				rCenter = baseFrame.AbsolutePosition + baseFrame.AbsoluteSize * 0.5
-				local dx = inp.Position.X - rCenter.X
-				local dy = inp.Position.Y - rCenter.Y
-				rStartDist = math.max(80, math.sqrt(dx * dx + dy * dy))
-				rStartScale = rawWindow:GetScale() or 1
-				gs.Transparency = 0.25
-				inp.Changed:Connect(function()
-					if inp.UserInputState == Enum.UserInputState.End then
-						resizing = false
-						gs.Transparency = 0.7
-					end
-				end)
-			end
-		end)
-		table.insert(uiConns, macUIS.InputChanged:Connect(function(inp)
-			if resizing and (inp == rInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
-				local dx = inp.Position.X - rCenter.X
-				local dy = inp.Position.Y - rCenter.Y
-				local curDist = math.max(40, math.sqrt(dx * dx + dy * dy))
-				local newScale = math.clamp(rStartScale * (curDist / rStartDist), 0.35, 1.5)
-				rawWindow:SetScale(newScale)
-			end
-		end))
-		table.insert(uiConns, macUIS.InputEnded:Connect(function(inp)
-			if resizing and (inp == rInput or inp.UserInputType == Enum.UserInputType.MouseButton1) then
-				resizing = false
-				gs.Transparency = 0.7
-			end
-		end))
-	end
-end)
-
-
-local toggleGui = nil
-local toggleBtn = nil
-pcall(function()
-	local gParent = nil
-	pcall(function()
-		if gethui then gParent = gethui() end
-	end)
-	if not gParent then gParent = macCoreGui end
-	local sg = Instance.new("ScreenGui")
-	sg.Name = "ShadowMacToggle"
-	sg.ResetOnSpawn = false
-	sg.DisplayOrder = 101
-	sg.IgnoreGuiInset = true
-	sg.Parent = gParent
-
-	local btn = Instance.new("ImageButton")
-	btn.Name = "OpenButton"
-	btn.Size = UDim2.fromOffset(44, 44)
-	btn.Position = UDim2.new(0, 18, 0.5, -22)
-	btn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-	btn.BackgroundTransparency = 0.08
-	btn.BorderSizePixel = 0
-	btn.Image = ShadowIcon
-	btn.ScaleType = Enum.ScaleType.Fit
-	btn.AutoButtonColor = false
-	btn.Parent = sg
-
-	local uc = Instance.new("UICorner")
-	uc.CornerRadius = UDim.new(0, 10)
-	uc.Parent = btn
-
-	local us = Instance.new("UIStroke")
-	us.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	us.Color = Color3.fromRGB(255, 255, 255)
-	us.Transparency = 0.85
-	us.Parent = btn
-
-	local dragStartPos, btnStartPos, draggingBtn, movedDist = nil, nil, false, 0
-	btn.InputBegan:Connect(function(inp)
-		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-			draggingBtn = true
-			dragStartPos = inp.Position
-			btnStartPos = btn.Position
-			movedDist = 0
-		end
-	end)
-	table.insert(uiConns, macUIS.InputChanged:Connect(function(inp)
-		if draggingBtn and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-			local delta = inp.Position - dragStartPos
-			movedDist = delta.Magnitude
-			btn.Position = UDim2.new(btnStartPos.X.Scale, btnStartPos.X.Offset + delta.X, btnStartPos.Y.Scale, btnStartPos.Y.Offset + delta.Y)
-		end
-	end))
-	table.insert(uiConns, macUIS.InputEnded:Connect(function(inp)
-		if draggingBtn and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
-			draggingBtn = false
-			if movedDist < 8 then
-				pcall(function()
-					rawWindow:SetState(not rawWindow:GetState())
-				end)
-			end
-		end
-	end))
-
-	toggleGui = sg
-	toggleBtn = btn
-end)
-
-local uiTabGroup = rawWindow:TabGroup()
-pcall(function()
-	if baseFrame then
-		for _, d in ipairs(baseFrame:GetDescendants()) do
-			if d:IsA("ScrollingFrame") then
-				d.ScrollBarThickness = 4
-			end
-		end
-		table.insert(uiConns, baseFrame.DescendantAdded:Connect(function(d)
-			if d:IsA("ScrollingFrame") then
-				d.ScrollBarThickness = 4
-			end
-		end))
-	end
-end)
 local isDestroyingWindow = false
+local uiToggleKey = Enum.KeyCode.RightShift
+
+local vindRoot = rawWindow._gui and rawWindow._gui.Parent or VindUI._Root
+local mobBtn = vindRoot and vindRoot:FindFirstChild("MobileToggleButton")
+if mobBtn and mobBtn:IsA("ImageButton") then
+	mobBtn.Image = ShadowIcon
+end
+
+table.insert(uiConns, vindUIS.InputBegan:Connect(function(input, gpe)
+	if gpe or isDestroyingWindow then return end
+	if vindUIS:GetFocusedTextBox() then return end
+	if uiToggleKey and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == uiToggleKey then
+		pcall(function() rawWindow:Toggle() end)
+	end
+end))
 
 local Window = {
-	Gui = macGui,
-	Root = baseFrame,
-	OpenButton = toggleBtn,
-	ToggleGui = toggleGui,
+	Gui = vindRoot,
+	Root = rawWindow._gui,
+	OpenButton = mobBtn,
 }
 
 function Window:Notify(tbl)
-	return rawWindow:Notify(tbl)
+	tbl = tbl or {}
+	local t = tostring(tbl.Type or "info"):lower()
+	if t ~= "info" and t ~= "success" and t ~= "warning" and t ~= "error" then
+		t = "info"
+	end
+	pcall(function()
+		VindUI:Notify({
+			Title = tostring(tbl.Title or "Shadow"),
+			Text = tostring(tbl.Content or tbl.Description or tbl.Text or tbl.Title or ""),
+			Type = t,
+			Duration = tonumber(tbl.Duration or tbl.Lifetime) or 3,
+		})
+	end)
 end
 
 function Window:SetKeybind(kc)
-	return rawWindow:SetKeybind(kc)
+	if typeof(kc) == "EnumItem" then
+		uiToggleKey = kc
+	elseif type(kc) == "string" and Enum.KeyCode[kc] then
+		uiToggleKey = Enum.KeyCode[kc]
+	end
 end
 
 function Window:SetState(st)
-	return rawWindow:SetState(st)
+	if st then
+		rawWindow:Open()
+	else
+		rawWindow:Close()
+	end
 end
 
 function Window:Toggle()
-	return rawWindow:SetState(not rawWindow:GetState())
+	rawWindow:Toggle()
 end
 
 function Window:SelectTab(tabObj)
-	if tabObj and tabObj._select then
+	if type(tabObj) == "string" then
+		pcall(function() rawWindow:SelectTab(tabObj) end)
+	elseif tabObj and tabObj._select then
 		tabObj:_select()
 	end
 end
@@ -395,77 +184,72 @@ function Window:Destroy()
 	for _, t in ipairs(uiThreads) do
 		pcall(task.cancel, t)
 	end
-	pcall(function() if toggleGui then toggleGui:Destroy() end end)
-	pcall(function() rawWindow:Unload() end)
+	pcall(function() VindUI:Unload() end)
 end
 
 pcall(function()
-	rawWindow.onUnloaded(function()
-		if not isDestroyingWindow then
-			isDestroyingWindow = true
-			for _, c in ipairs(uiConns) do
-				pcall(function() c:Disconnect() end)
-			end
-			for _, t in ipairs(uiThreads) do
-				pcall(task.cancel, t)
-			end
-			pcall(function() if toggleGui then toggleGui:Destroy() end end)
-			pcall(function()
-				if getgenv()._ShadowTouchline_Cleanup then
-					getgenv()._ShadowTouchline_Cleanup()
+	if rawWindow._gui then
+		rawWindow._gui.Destroying:Connect(function()
+			if not isDestroyingWindow then
+				isDestroyingWindow = true
+				for _, c in ipairs(uiConns) do
+					pcall(function() c:Disconnect() end)
 				end
-			end)
-		end
-	end)
+				for _, t in ipairs(uiThreads) do
+					pcall(task.cancel, t)
+				end
+				pcall(function()
+					if getgenv()._ShadowTouchline_Cleanup then
+						getgenv()._ShadowTouchline_Cleanup()
+					end
+				end)
+			end
+		end)
+	end
 end)
 
 function Window:CreateTab(cfg)
 	cfg = cfg or {}
-	local rawTab = uiTabGroup:Tab({
-		Name = tostring(cfg.Name or "Tab"),
+	local tName = tostring(cfg.Name or "Tab")
+	local tIcon = cfg.Icon and (tostring(cfg.Icon):find(":") and tostring(cfg.Icon) or ("Lucide:" .. tostring(cfg.Icon))) or nil
+	local rawTab = rawWindow:AddTab({
+		Name = tName,
+		Icon = tIcon,
 	})
-	local curSec = nil
 	local secCount = 0
-
-	local function getSec()
-		if not curSec then
-			secCount = secCount + 1
-			curSec = rawTab:Section({ Side = "Left" })
-		end
-		return curSec
-	end
 
 	local tab = {}
 	function tab:_select()
-		rawTab:Select()
+		pcall(function() rawWindow:SelectTab(tName) end)
 	end
 
 	function tab:CreateSection(b)
 		local n = type(b) == "table" and (b.Name or b.Title or "") or tostring(b or "")
-		secCount = secCount + 1
-		local side = (secCount % 2 == 1) and "Left" or "Right"
-		curSec = rawTab:Section({ Side = side })
-		if n ~= "" then
-			curSec:Header({ Text = n })
+		if secCount > 0 then
+			rawTab:AddDivider()
 		end
-		return curSec
+		secCount = secCount + 1
+		if n ~= "" then
+			return rawTab:AddSection(n)
+		end
+		return rawTab
 	end
 
 	function tab:CreateParagraph(b)
 		b = b or {}
-		local p = getSec():Paragraph({
-			Header = tostring(b.Header or b.Title or ""),
-			Body = tostring(b.Body or b.Content or ""),
+		local p = rawTab:AddParagraph({
+			Title = tostring(b.Header or b.Title or ""),
+			Text = tostring(b.Body or b.Content or b.Text or ""),
 		})
 		return {
 			_raw = p,
 			Set = function(_, hdr, body)
 				if type(hdr) == "table" then
-					if hdr.Title or hdr.Header then pcall(function() p:UpdateHeader(tostring(hdr.Title or hdr.Header)) end) end
-					if hdr.Content or hdr.Body then pcall(function() p:UpdateBody(tostring(hdr.Content or hdr.Body)) end) end
+					if hdr.Title or hdr.Header then pcall(function() p:SetTitle(tostring(hdr.Title or hdr.Header)) end) end
+					if hdr.Content or hdr.Body or hdr.Text then pcall(function() p:Set(tostring(hdr.Content or hdr.Body or hdr.Text)) end) end
 				else
-					if hdr ~= nil then pcall(function() p:UpdateHeader(tostring(hdr)) end) end
-					if body ~= nil then pcall(function() p:UpdateBody(tostring(body)) end) end
+					if hdr ~= nil then pcall(function() p:SetTitle(tostring(hdr)) end) end
+					if body ~= nil then pcall(function() p:Set(tostring(body)) end) end
 				end
 			end,
 		}
@@ -473,14 +257,14 @@ function Window:CreateTab(cfg)
 
 	function tab:CreateLabel(b)
 		local lcfg = type(b) == "table" and b or { Text = tostring(b or "") }
-		local lbl = getSec():Label({ Text = tostring(lcfg.Text or lcfg.Name or "") })
+		local lbl = rawTab:AddLabel(tostring(lcfg.Text or lcfg.Name or ""))
 		if type(lcfg.Update) == "function" then
 			local rate = tonumber(lcfg.UpdateRate) or 1
 			if rate <= 0.5 then
-				local conn = macRunService.RenderStepped:Connect(function()
+				local conn = vindRunService.RenderStepped:Connect(function()
 					local ok, res = pcall(lcfg.Update)
 					if ok and res ~= nil then
-						pcall(function() lbl:UpdateName(tostring(res)) end)
+						pcall(function() lbl:Set(tostring(res)) end)
 					end
 				end)
 				table.insert(uiConns, conn)
@@ -489,7 +273,7 @@ function Window:CreateTab(cfg)
 					while not isDestroyingWindow do
 						local ok, res = pcall(lcfg.Update)
 						if ok and res ~= nil then
-							pcall(function() lbl:UpdateName(tostring(res)) end)
+							pcall(function() lbl:Set(tostring(res)) end)
 						end
 						task.wait(rate)
 					end
@@ -500,191 +284,80 @@ function Window:CreateTab(cfg)
 		return {
 			_raw = lbl,
 			Set = function(_, txt)
-				pcall(function() lbl:UpdateName(tostring(txt or "")) end)
+				pcall(function() lbl:Set(tostring(txt or "")) end)
 			end,
 		}
 	end
 
 	function tab:CreateButton(b)
 		b = b or {}
-		local sec = getSec()
-		local btn = sec:Button({
-			Name = tostring(b.Name or "Button"),
+		return rawTab:AddButton({
+			Text = tostring(b.Name or b.Text or "Button"),
+			Description = (b.Desc and b.Desc ~= "") and tostring(b.Desc) or nil,
 			Callback = b.Callback,
 		})
-		if b.Desc and b.Desc ~= "" then
-			sec:SubLabel({ Text = tostring(b.Desc) })
-		end
-		return btn
 	end
 
 	function tab:CreateToggle(b)
 		b = b or {}
-		local sec = getSec()
 		local def = b.CurrentValue
 		if def == nil then def = b.Default end
-		local state = def == true
-		local tog = sec:Toggle({
-			Name = tostring(b.Name or "Toggle"),
-			Default = state,
-			Callback = function(v)
-				state = v
-				if b.Callback then b.Callback(v) end
-			end,
+		local tog = rawTab:AddToggle({
+			Text = tostring(b.Name or b.Text or "Toggle"),
+			Description = (b.Desc and b.Desc ~= "") and tostring(b.Desc) or nil,
+			Default = def == true,
+			Callback = b.Callback,
 		})
 		return {
 			_raw = tog,
 			Set = function(_, v)
 				local nv = v == true
-				if tog:GetState() ~= nv then
-					tog:UpdateState(nv)
+				if tog:Get() ~= nv then
+					tog:Set(nv)
 				end
 			end,
 			Get = function()
-				return tog:GetState()
+				return tog:Get()
 			end,
 		}
 	end
 
 	function tab:CreateSlider(b)
 		b = b or {}
-		local sec = getSec()
-		local minV = (b.Range and b.Range[1]) or b.Min or b.Minimum or 0
-		local maxV = (b.Range and b.Range[2]) or b.Max or b.Maximum or 100
+		local minV = (b.Range and b.Range[1]) or b.Min or 0
+		local maxV = (b.Range and b.Range[2]) or b.Max or 100
 		local step = b.Increment or b.Step or 1
 		local defV = math.clamp(tonumber(b.CurrentValue or b.Default or minV) or minV, minV, maxV)
-		local disp = "Round"
-		if step < 0.1 then
-			disp = "Hundredths"
-		elseif step < 1 then
-			disp = "Tenths"
-		end
-		local curVal = defV
-		local capBar = nil
-		local capConn = baseFrame and baseFrame.DescendantAdded:Connect(function(d)
-			if d.Name == "SliderBar" then
-				capBar = d
-			end
-		end)
-		local sld = sec:Slider({
-			Name = tostring(b.Name or "Slider"),
-			Minimum = minV,
-			Maximum = maxV,
+		local sld = rawTab:AddSlider({
+			Text = tostring(b.Name or b.Text or "Slider"),
+			Description = (b.Desc and b.Desc ~= "") and tostring(b.Desc) or nil,
+			Min = minV,
+			Max = maxV,
 			Default = defV,
-			DisplayMethod = disp,
-			Callback = function(rawVal)
-				local out = rawVal
-				if step and step > 0 then
-					out = math.floor(rawVal / step + 0.5) * step
-					out = math.floor(out * 1000 + 0.5) / 1000
-				end
-				out = math.clamp(out, minV, maxV)
-				curVal = out
-				if b.Callback then b.Callback(out) end
-			end,
+			Increment = step,
+			Callback = b.Callback,
 		})
-		if capConn then capConn:Disconnect() end
-		pcall(function()
-			if capBar then
-				local head = capBar:FindFirstChild("SliderHead")
-				if head then
-					head.Size = UDim2.fromOffset(16, 16)
-				end
-				local sElems = capBar.Parent
-				local sFrame = sElems and sElems.Parent
-				local sName = sFrame and sFrame:FindFirstChild("SliderName")
-				if sName and sElems then
-					local nc = sName:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
-					nc.MaxSize = Vector2.new(math.max(95, math.floor(sElems.AbsoluteSize.X * 0.42)), 999)
-					nc.Parent = sName
-					table.insert(uiConns, sElems:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-						nc.MaxSize = Vector2.new(math.max(95, math.floor(sElems.AbsoluteSize.X * 0.42)), 999)
-					end))
-				end
-				local scroller = capBar:FindFirstAncestorWhichIsA("ScrollingFrame")
-				local touchZone = Instance.new("TextButton")
-				touchZone.Name = "TouchSliderZone"
-				touchZone.Text = ""
-				touchZone.AutoButtonColor = false
-				touchZone.BackgroundTransparency = 1
-				touchZone.AnchorPoint = Vector2.new(0.5, 0.5)
-				touchZone.Position = UDim2.fromScale(0.5, 0.5)
-				touchZone.Size = UDim2.new(1, 14, 0, 32)
-				touchZone.ZIndex = 30
-				touchZone.Active = true
-				touchZone.Parent = capBar
-
-				local sliding, sInput, lastDragVal = false, nil, nil
-				local function applySlide(inp)
-					local w = math.max(1, capBar.AbsoluteSize.X)
-					local ratio = math.clamp((inp.Position.X - capBar.AbsolutePosition.X) / w, 0, 1)
-					local raw = minV + ratio * (maxV - minV)
-					local out = raw
-					if step and step > 0 then
-						out = math.floor(raw / step + 0.5) * step
-						out = math.floor(out * 1000 + 0.5) / 1000
-					end
-					out = math.clamp(out, minV, maxV)
-					if out ~= lastDragVal then
-						lastDragVal = out
-						sld:UpdateValue(out)
-					end
-				end
-				local function endSlide()
-					if not sliding then return end
-					sliding = false
-					sInput = nil
-					if scroller then scroller.ScrollingEnabled = true end
-				end
-				touchZone.InputBegan:Connect(function(inp)
-					if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-						sliding = true
-						sInput = inp
-						lastDragVal = nil
-						if scroller then scroller.ScrollingEnabled = false end
-						applySlide(inp)
-						inp.Changed:Connect(function()
-							if inp.UserInputState == Enum.UserInputState.End then
-								endSlide()
-							end
-						end)
-					end
-				end)
-				table.insert(uiConns, macUIS.InputChanged:Connect(function(inp)
-					if sliding and (inp == sInput or inp.UserInputType == Enum.UserInputType.MouseMovement) then
-						applySlide(inp)
-					end
-				end))
-				table.insert(uiConns, macUIS.InputEnded:Connect(function(inp)
-					if sliding and (inp == sInput or inp.UserInputType == Enum.UserInputType.MouseButton1) then
-						endSlide()
-					end
-				end))
-			end
-		end)
 		return {
 			_raw = sld,
 			Set = function(_, v)
 				local nv = tonumber(v)
 				if nv then
-					nv = math.clamp(nv, minV, maxV)
-					sld:UpdateValue(nv)
+					sld:Set(math.clamp(nv, minV, maxV))
 				end
 			end,
 			Get = function()
-				return curVal
+				return sld:Get()
 			end,
 		}
 	end
 
 	function tab:CreateInput(b)
 		b = b or {}
-		local sec = getSec()
 		local def = tostring(b.Default or b.CurrentValue or "")
-		local inp = sec:Input({
-			Name = tostring(b.Name or "Input"),
+		local inp = rawTab:AddTextbox({
+			Text = tostring(b.Name or b.Text or "Input"),
+			Description = (b.Desc and b.Desc ~= "") and tostring(b.Desc) or nil,
 			Placeholder = tostring(b.PlaceholderText or b.Placeholder or ""),
-			AcceptedCharacters = "All",
 			Default = def,
 			Callback = function(text)
 				if b.Callback then b.Callback(text) end
@@ -693,12 +366,10 @@ function Window:CreateTab(cfg)
 		return {
 			_raw = inp,
 			Set = function(_, v)
-				local s = tostring(v or "")
-				pcall(function() inp:UpdateText(s) end)
-				if b.Callback then pcall(b.Callback, s) end
+				pcall(function() inp:Set(tostring(v or "")) end)
 			end,
 			Get = function()
-				local ok, res = pcall(function() return inp:GetInput() end)
+				local ok, res = pcall(function() return inp:Get() end)
 				return ok and res or ""
 			end,
 		}
@@ -706,75 +377,60 @@ function Window:CreateTab(cfg)
 
 	function tab:CreateDropdown(b)
 		b = b or {}
-		local sec = getSec()
 		local opts = b.Options or {}
 		local curOpt = b.CurrentOption or b.Default
 		if type(curOpt) == "table" then curOpt = curOpt[1] end
-		local defIdx = nil
+		local defOpt = nil
 		if type(curOpt) == "number" then
-			defIdx = curOpt
+			defOpt = opts[curOpt]
 		elseif curOpt ~= nil then
-			for i, v in ipairs(opts) do
-				if tostring(v) == tostring(curOpt) then
-					defIdx = i
-					break
-				end
-			end
+			defOpt = tostring(curOpt)
 		end
-		local dd = sec:Dropdown({
-			Name = tostring(b.Name or "Dropdown"),
-			Search = #opts > 8,
-			Multi = false,
-			Required = true,
+		local dd = rawTab:AddDropdown({
+			Text = tostring(b.Name or b.Text or "Dropdown"),
+			Description = (b.Desc and b.Desc ~= "") and tostring(b.Desc) or nil,
 			Options = opts,
-			Default = defIdx or (#opts > 0 and 1 or nil),
-			Callback = function(val)
-				if b.Callback then b.Callback(val) end
-			end,
+			Default = defOpt or opts[1],
+			MultiSelect = false,
+			Callback = b.Callback,
 		})
 		return {
 			_raw = dd,
 			Set = function(_, val)
 				local target = type(val) == "table" and val[1] or val
-				if type(target) == "number" then
-					dd:UpdateSelection(target)
-					if b.Callback and opts[target] then b.Callback(opts[target]) end
+				if type(target) == "number" and opts[target] then
+					dd:Set(opts[target])
 				elseif target ~= nil then
-					for i, v in ipairs(opts) do
-						if tostring(v) == tostring(target) then
-							dd:UpdateSelection(i)
-							if b.Callback then b.Callback(v) end
-							break
-						end
-					end
+					dd:Set(tostring(target))
 				end
 			end,
 			Refresh = function(_, newOpts, selectedVal)
 				opts = newOpts or {}
-				dd:ClearOptions()
-				dd:InsertOptions(opts)
-				local selIdx = nil
+				dd:Refresh(opts)
 				if selectedVal ~= nil then
 					local st = type(selectedVal) == "table" and selectedVal[1] or selectedVal
-					for i, v in ipairs(opts) do
-						if tostring(v) == tostring(st) then
-							selIdx = i
-							break
-						end
-					end
-				end
-				if selIdx then
-					dd:UpdateSelection(selIdx)
-				elseif #opts > 0 then
-					dd:UpdateSelection(1)
+					dd:Set(tostring(st), true)
+				elseif opts[1] then
+					dd:Set(opts[1], true)
 				end
 			end,
 		}
 	end
 
+	function tab:CreateRating(b)
+		b = b or {}
+		return rawTab:AddRating({
+			Title = tostring(b.Title or b.Name or "Rate Shadow Hub"),
+			Placeholder = tostring(b.Placeholder or "Write optional feedback..."),
+			MaxStars = tonumber(b.MaxStars) or 5,
+			Default = tonumber(b.Default) or 0,
+			ClearOnSubmit = b.ClearOnSubmit ~= false,
+			Callback = b.Callback,
+		})
+	end
+
 	function tab:CreateKeybind(b)
 		b = b or {}
-		local sec = getSec()
 		local defKey = nil
 		local ck = b.CurrentKeybind or b.Default
 		if typeof(ck) == "EnumItem" then
@@ -782,11 +438,17 @@ function Window:CreateTab(cfg)
 		elseif type(ck) == "string" and ck ~= "" and ck ~= "None" and Enum.KeyCode[ck] then
 			defKey = Enum.KeyCode[ck]
 		end
-		return sec:Keybind({
-			Name = tostring(b.Name or "Keybind"),
+		return rawTab:AddKeybind({
+			Text = tostring(b.Name or b.Text or "Keybind"),
+			Description = (b.Desc and b.Desc ~= "") and tostring(b.Desc) or nil,
 			Default = defKey,
-			Callback = b.Callback,
-			onBinded = b.onBinded,
+			Callback = function(key, kind)
+				if kind == "bind" then
+					if b.onBinded then b.onBinded(key) end
+				elseif kind == "press" then
+					if b.Callback then b.Callback(key) end
+				end
+			end,
 		})
 	end
 
@@ -796,14 +458,7 @@ Window.Tab = Window.CreateTab
 
 local v1 = {}
 function v1:Notify(tbl)
-	tbl = tbl or {}
-	pcall(function()
-		Window:Notify({
-			Title = tostring(tbl.Title or "Shadow"),
-			Description = tostring(tbl.Content or tbl.Description or tbl.Title or ""),
-			Lifetime = tonumber(tbl.Duration or tbl.Lifetime) or 3,
-		})
-	end)
+	Window:Notify(tbl)
 end
 
 
@@ -864,6 +519,18 @@ end)
 
 v5:CreateSection("Welcome")
 v5:CreateParagraph({Title = func1() .. ", " .. (LocalPlayer.DisplayName or LocalPlayer.Name), Content = "Welcome to Shadow Hub."})
+v5:CreateRating({
+	Title = "Rate Shadow Hub",
+	Placeholder = "Write optional feedback...",
+	MaxStars = 5,
+	Callback = function(stars, comment)
+		local msg = "You rated Shadow " .. tostring(stars) .. "/5 stars!"
+		if comment and comment ~= "" then
+			msg = msg .. " (" .. comment .. ")"
+		end
+		v1:Notify({Title = "Thank You!", Content = msg, Type = "Success", Duration = 3})
+	end,
+})
 
 v5:CreateSection("System Information")
 v5:CreateLabel({
@@ -3730,12 +3397,10 @@ do
 		streamProofActive = enable
 
 		pcall(function()
+			pcall(function() VindUI:SetBlurEnabled(not enable) end)
 			if Window then
 				if Window.Gui then
 					Window.Gui.Enabled = not enable
-				end
-				if Window.ToggleGui then
-					Window.ToggleGui.Enabled = not enable
 				end
 				if Window.OpenButton then
 					Window.OpenButton.Visible = not enable
@@ -4605,3 +4270,4 @@ task.spawn(function()
 		notify("Auto Loaded", "Applied config: " .. name)
 	end
 end)
+
